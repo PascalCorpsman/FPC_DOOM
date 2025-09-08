@@ -1,7 +1,7 @@
 (******************************************************************************)
 (* WAD_Viewer                                                      04.02.2025 *)
 (*                                                                            *)
-(* Version     : 0.04                                                         *)
+(* Version     : 0.05                                                         *)
 (*                                                                            *)
 (* Author      : Uwe Schächterle (Corpsman)                                   *)
 (*                                                                            *)
@@ -28,6 +28,7 @@
 (*               0.03 - Preview sfx lumps                                     *)
 (*                      Preview map                                           *)
 (*               0.04 - Lumpsize filter                                       *)
+(*               0.05 - default colorpal, when not provided by .wad file      *)
 (*                                                                            *)
 (******************************************************************************)
 Unit Unit1;
@@ -245,7 +246,7 @@ Begin
   edit2.text := '';
   edit3.text := '';
   label2.caption := '';
-  caption := 'Wad viewer, ver. 0.04';
+  caption := 'Wad viewer, ver. 0.05';
   If (BASS_GetVersion() Shr 16) <> Bassversion Then Begin
     showmessage('Unable to init the Bass Library ver. :' + BASSVERSIONTEXT);
     halt;
@@ -281,6 +282,8 @@ Begin
 End;
 
 Procedure TForm1.InitColorPallete;
+Const
+  PalNum: integer = 0; // See: https://doomwiki.org/wiki/PLAYPAL
 Var
   i: Integer;
   playpal: PByte;
@@ -289,6 +292,13 @@ Begin
    * Auslesen der FarbPallete, die Dankenswerter weise direct im .wad file steht ;)
    *)
   playpal := W_CacheLumpName('PLAYPAL', 0);
+  If Not assigned(playpal) Then Begin // Kann keine Palette im .wad gefunden werden, laden wir eine "Fake" Palette ;)
+    playpal := LumpDefaultFakePal;
+    PalNum := 0; // Im Fake Modus gibts nur 1 Pallete
+  End;
+  If PalNum <> 0 Then Begin
+    inc(playpal, 256 * 3 * PalNum);
+  End;
   For i := 0 To 255 Do Begin
     Doom8BitTo24RGBBit[i] :=
       (playpal[i * 3 + 0] Shl 0)

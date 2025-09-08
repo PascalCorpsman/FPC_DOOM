@@ -62,7 +62,7 @@ object Form1: TForm1
     Left = 8
     Height = 16
     Top = 48
-    Width = 31
+    Width = 30
     Caption = 'Filter'
   end
   object Button2: TButton
@@ -108,7 +108,7 @@ object Form1: TForm1
     Left = 8
     Height = 16
     Top = 447
-    Width = 41
+    Width = 40
     Anchors = [akLeft, akBottom]
     Caption = 'Label2'
   end
