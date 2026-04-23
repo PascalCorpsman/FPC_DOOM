@@ -63,7 +63,7 @@ Procedure DumpScreenToFile(Const source: pixel_tArray); // Debug, dumbs the give
 
 Implementation
 
-Uses Graphics, config, dglOpenGL
+Uses Graphics, config, dglOpenGL, uvectormath, uopengl_graphikengine
   , usdl_wrapper
   , i_timer
   , v_video, v_diskicon
@@ -71,6 +71,7 @@ Uses Graphics, config, dglOpenGL
 
 Var
   window_title: String = '';
+  g: TGraphikItem;
 
   // If true, we display dots at the bottom of the screen to
   // indicate FPS.
@@ -511,7 +512,12 @@ Begin
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexImage2D(GL_TEXTURE_2D, 0, gl_RGB, SCREENWIDTH, SCREENHEIGHT, 0, GL_RGB, GL_UNSIGNED_BYTE, @OpenGLData[0]);
-
+  g.Image := OpenGLTexture;
+  g.name := 'DoomImage';
+  g.IsAlphaImage := false;
+  g.Stretched := smNone;
+  g.StretchedWidth := g.OrigWidth;
+  g.StretchedHeight := g.OrigHeight;
   //#ifndef CRISPY_TRUECOLOR
   //    blit_rect.w = SCREENWIDTH;
   //    blit_rect.h = SCREENHEIGHT;
@@ -614,6 +620,7 @@ Procedure I_FinishUpdate();
 Var
   i: Integer;
   DestPtr: PUInt32;
+  m: TMatrix4x4;
 Begin
   //   static int lasttic;
   //    int tics;
@@ -767,7 +774,6 @@ Begin
   //#endif
 
   // Draw!
-  glPushMatrix;
   // 1. Umkopieren der DOOM Puffer nach OpenGL
   glBindTexture(GL_TEXTURE_2D, OpenGLTexture);
   DestPtr := @OpenGLData[0];
@@ -780,10 +786,19 @@ Begin
 
   // 2. Anpassen des Screens
   // TODO: Da kann man später das Aspectratio zeug mit einbaun ...
+{$IFDEF LEGACYMODE}
+  glPushMatrix;
   glScalef(OpenGLControlWidth / ORIGWIDTH, OpenGLControlHeight / ORIGHEIGHT, 1); // TODO: das könnte man Theoretisch aus aus OpenGL auslesen ..
+{$ELSE}
+  UseTextureShader();
+  m := IdentityMatrix4x4;
+  m := ScaleMatrix4x4(m, OpenGLControlWidth / ORIGWIDTH, OpenGLControlHeight / ORIGHEIGHT, 1); // TODO: das könnte man Theoretisch aus aus OpenGL auslesen ..
+  SetShaderTransform(m); // Anfahren der Linken Oberen Ecke
+{$ENDIF}
 
   // 3. Rendern
   // Render the texture to the OpenGL Buffer
+{$IFDEF LEGACYMODE}
   // TODO: Das könnte man auch mit einer OpenGL-Liste machen, dann wirds schneller ;)
   glbegin(gl_quads);
   glTexCoord2f(0, 0);
@@ -796,6 +811,12 @@ Begin
   glvertex3f(0, SCREENHEIGHT / (1 Shl Crispy.hires), 0);
   glend;
   glPopMatrix;
+{$ELSE}
+  // Das ist nur hier, weil man theoretisch im Spiel das Crispy.hires umstellen kann, dieser Port hier kann das aber aktuell nicht..
+  g.OrigWidth := SCREENWIDTH Div (1 Shl Crispy.hires);
+  g.OrigHeight := SCREENHEIGHT Div (1 Shl Crispy.hires);
+  RenderQuad(0, 0, 0, g);
+{$ENDIF}
 
   //    if (crispy->uncapped && !singletics)
   //    {
@@ -829,6 +850,9 @@ Begin
 
   // Restore background and undo the disk indicator, if it was drawn.
   V_RestoreDiskBackground();
+{$IFNDEF LEGACYMODE}
+  ResetShaderTransform;
+{$ENDIF}
 End;
 
 Procedure I_ReadScreen(Var scr: pixel_tArray);

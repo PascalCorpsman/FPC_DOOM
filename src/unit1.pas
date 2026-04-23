@@ -70,7 +70,9 @@ Type
   TForm1 = Class(TForm)
     OpenGLControl1: TOpenGLControl;
     Timer1: TTimer;
+    Procedure FormCloseQuery(Sender: TObject; Var CanClose: Boolean);
     Procedure FormCreate(Sender: TObject);
+    Procedure FormDestroy(Sender: TObject);
     Procedure OpenGLControl1KeyDown(Sender: TObject; Var Key: Word;
       Shift: TShiftState);
     Procedure OpenGLControl1KeyUp(Sender: TObject; Var Key: Word;
@@ -88,8 +90,6 @@ Type
     Procedure CheckKeyUp(Var Key: Word; Var buf: TKeyBuffer; BothKey, Index0Key, Index1Key: Word);
   public
     { public declarations }
-    Procedure Go2d();
-    Procedure Exit2d();
   End;
 
 Var
@@ -113,34 +113,28 @@ Uses
   // If you get a Error that the following unit is not found, please disable the define !
   , uOpenGL_ASCII_Font
 {$ENDIF}
+  , uopengl_graphikengine
+{$IFNDEF LEGACYMODE}
+  , uopengl_legacychecker
+{$ENDIF}
   ;
 
 { TForm1 }
 
-Procedure TForm1.Go2d;
-Begin
-  glMatrixMode(GL_PROJECTION);
-  glPushMatrix(); // Store The Projection Matrix
-  glLoadIdentity(); // Reset The Projection Matrix
-  //  glOrtho(0, 640, 0, 480, -1, 1); // Set Up An Ortho Screen
-  glOrtho(0, OpenGLControl1.Width, OpenGLControl1.height, 0, -1, 1); // Set Up An Ortho Screen
-  glMatrixMode(GL_MODELVIEW);
-  glPushMatrix(); // Store old Modelview Matrix
-  glLoadIdentity(); // Reset The Modelview Matrix
-  OpenGLControlWidth := OpenGLControl1.Width;
-  OpenGLControlHeight := OpenGLControl1.Height;
-End;
-
-Procedure TForm1.Exit2d;
-Begin
-  glMatrixMode(GL_PROJECTION);
-  glPopMatrix(); // Restore old Projection Matrix
-  glMatrixMode(GL_MODELVIEW);
-  glPopMatrix(); // Restore old Projection Matrix
-End;
-
 Var
   allowcnt: Integer = 0;
+
+{$IFNDEF LEGACYMODE}
+
+Procedure OnOpenGLLegacyCall(Severity: GLuint; aMessage: String);
+Begin
+  Initialized := false;
+  showmessage(
+    format('Error, unallowed OpenGL legacy call: %d = %s', [Severity, aMessage])
+    );
+  halt;
+End;
+{$ENDIF}
 
 Procedure TForm1.OpenGLControl1MakeCurrent(Sender: TObject; Var Allow: boolean);
 Begin
@@ -153,15 +147,37 @@ Begin
     // Init dglOpenGL.pas , Teil 2
     ReadExtensions; // Anstatt der Extentions kann auch nur der Core geladen werden. ReadOpenGLCore;
     ReadImplementationProperties;
+{$IFNDEF LEGACYMODE}
+    RegisterLegacyCheckerCallback(@OnOpenGLLegacyCall);
+{$ENDIF}
   End;
   If allowcnt = 2 Then Begin // Dieses If Sorgt mit dem obigen dafür, dass der Code nur 1 mal ausgeführt wird.
     (*
     Man bedenke, jedesmal wenn der Renderingcontext neu erstellt wird, müssen sämtliche Graphiken neu Geladen werden.
     Bei Nutzung der TOpenGLGraphikengine, bedeutet dies, das hier ein clear durchgeführt werden mus !!
     *)
+{$IFDEF LEGACYMODE}
     glenable(GL_TEXTURE_2D); // Texturen
+{$ENDIF}
+{$IFNDEF LEGACYMODE}
+    If Not Assigned(glCreateShader) Then Begin
+      // On Windows it seems that you need to "reload" the core functions for proper function
+      ReadExtensions;
+      ReadImplementationProperties;
+      RegisterLegacyCheckerCallback(@OnOpenGLLegacyCall);
+      // if still not available, then halt
+      If Not Assigned(glCreateShader) Then Begin
+        showmessage('glCreateShader not available, use legacy mode..');
+        halt;
+      End;
+    End;
+    OpenGL_GraphikEngine_InitializeShaderSystem;
+{$ENDIF}
     // Der Anwendung erlauben zu Rendern.
     Initialized := True;
+{$IFNDEF LEGACYMODE}
+    ReActivateKHRDebug; // Reenable KHRDebug
+{$ENDIF}
     OpenGLControl1Resize(Nil);
     D_DoomMain(); // Initialisiert die Gesamte Spiel Engine
 {$IFDEF SHOW_RENDERTIME_IN_MS}
@@ -192,8 +208,10 @@ Begin
   // Render Szene
   glClearColor(0.0, 0.0, 0.0, 0.0);
   glClear(GL_COLOR_BUFFER_BIT Or GL_DEPTH_BUFFER_BIT);
+{$IFDEF LEGACYMODE}
   glLoadIdentity();
-  go2d;
+{$ENDIF}
+  go2d(OpenGLControl1.Width, OpenGLControl1.Height);
 {$IFDEF SHOW_RENDERTIME_IN_MS}
   TimePerFrame := GetTickCount64;
   // Reset Max RenderTime Value every 10s
@@ -239,12 +257,20 @@ End;
 Procedure TForm1.OpenGLControl1Resize(Sender: TObject);
 Begin
   If Initialized Then Begin
+{$IFDEF LEGACYMODE}
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
     glViewport(0, 0, OpenGLControl1.Width, OpenGLControl1.Height);
     gluPerspective(45.0, OpenGLControl1.Width / OpenGLControl1.Height, 0.1, 100.0);
     glMatrixMode(GL_MODELVIEW);
+{$ELSE}
+    If OpenGLControl1.MakeCurrent Then
+      glViewport(0, 0, OpenGLControl1.Width, OpenGLControl1.Height);
+    OpenGLControl1.Invalidate;
+{$ENDIF}
   End;
+  OpenGLControlWidth := OpenGLControl1.Width;
+  OpenGLControlHeight := OpenGLControl1.Height;
 End;
 
 Procedure TForm1.FormCreate(Sender: TObject);
@@ -271,7 +297,11 @@ Begin
   Ist Interval auf 16 hängt das gesamte system, bei 17 nicht.
   Generell sollte die Interval Zahl also dynamisch zum Rechenaufwand, mindestens aber immer 17 sein.
   *)
-  Timer1.Interval := 17;
+  Timer1.Interval := 17; // WTF: warum ist das nicht 35 ?
+{$IFNDEF LEGACYMODE}
+  OpenGLControl1.AutoResizeViewport := True; // This is crucial for GTK3, don't know why, but without it the demo does not work
+  OpenGLControl1.DebugContext := True; // Required so the GL driver actually generates KHR_debug messages
+{$ENDIF}
   OpenGLControl1.Align := alClient;
 
   // -----  i_main.c
@@ -316,6 +346,20 @@ Begin
   // start doom
 
   //  D_DoomMain (); --> Wird in MakeCurrent gemacht.
+End;
+
+Procedure TForm1.FormCloseQuery(Sender: TObject; Var CanClose: Boolean);
+Begin
+  Initialized := false;
+End;
+
+Procedure TForm1.FormDestroy(Sender: TObject);
+Begin
+{$IFNDEF LEGACYMODE}
+  If OpenGLControl1.MakeCurrent Then Begin
+    OpenGL_GraphikEngine_FinalizeShaderSystem;
+  End;
+{$ENDIF}
 End;
 
 Procedure TForm1.OpenGLControl1KeyDown(Sender: TObject; Var Key: Word;

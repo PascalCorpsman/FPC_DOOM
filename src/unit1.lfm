@@ -9,7 +9,9 @@ object Form1: TForm1
   ClientWidth = 600
   Position = poScreenCenter
   LCLVersion = '4.99.0.0'
+  OnCloseQuery = FormCloseQuery
   OnCreate = FormCreate
+  OnDestroy = FormDestroy
   object OpenGLControl1: TOpenGLControl
     Left = 8
     Height = 136
