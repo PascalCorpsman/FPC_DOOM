@@ -239,10 +239,12 @@ Begin
    *)
   OpenGL_ASCII_Font.Textout(1, 1, format('%d' + LineEnding + '%d', [TimePerFrame, MaxRenderTime]));
 {$ENDIF}
-  exit2d;
-  If Not SkipSwapBuffers Then Begin
-    OpenGLControl1.SwapBuffers;
+  If SkipSwapBuffers Then Begin
+    // The game did not create a frame, so we repeat the last frame, otherwise we get a flickering in GTK3
+    I_FinishUpdate;
   End;
+  exit2d;
+  OpenGLControl1.SwapBuffers;
 {$IFDEF CALC_TICKS_PER_SECOND}
   aTime := GetTickCount64;
   If Counter1s = 0 Then Counter1s := aTime;
