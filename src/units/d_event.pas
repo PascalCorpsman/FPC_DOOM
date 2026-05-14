@@ -142,10 +142,19 @@ Begin
   result._type := aType;
 End;
 
+Var
+  p: Pevent_t;
+
 Initialization
   EventFifo := TEventFifo.create(MAXEVENTS);
 
 Finalization
+
+  While Not EventFifo.isempty Do Begin
+    p := EventFifo.Pop;
+    Dispose(p);
+  End;
+
   EventFifo.free;
   EventFifo := Nil;
 
