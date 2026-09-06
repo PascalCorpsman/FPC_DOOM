@@ -59,6 +59,7 @@ Uses
    *)
   dglOpenGL // http://wiki.delphigl.com/index.php/dglOpenGL.pas
   , config // Wird eigentlich nicht benötigt, ist nur dazu da um schnell an die Deklaration der Version zu springen
+  , ufpc_doom_types // wird eigentlich nicht benötigt, ist nur dazu da um schnell auf alle Crispy.* settings zugreifen zu können
   ;
 
 Type
