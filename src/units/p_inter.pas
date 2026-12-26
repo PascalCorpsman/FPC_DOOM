@@ -203,7 +203,8 @@ Begin
     ang := R_PointToAngle2(inflictor^.x, inflictor^.y,
       target^.x, target^.y);
 
-    thrust := damage * (FRACUNIT Shr 3) * 100 Div target^.info^.mass;
+    // C computes the product in 32 bit, it wraps around for damage > 2621 (telefrag)
+    thrust := fixed_t(int64(damage) * (FRACUNIT Shr 3) * 100) Div target^.info^.mass;
 
     // make fall forwards sometimes
     If (damage < 40)

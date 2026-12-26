@@ -84,7 +84,7 @@ Begin
   //    static char exitmsg[80];
   //    unsigned int player_num;
   //
-  player_num := @player - @players[0];
+  player_num := (PtrUInt(@player) - PtrUInt(@players[0])) Div sizeof(players[0]);
 
   // Do this the same way as Vanilla Doom does, to allow dehacked
   // replacements of this message

@@ -151,14 +151,14 @@ Var
   den: fixed_t;
 
 Begin
-  den := FixedMul(SarLongint(v1^.dy, 8), v2^.dx) - FixedMul(SarLongint(v1^.dx, 8), v2^.dy);
+  den := fixed_t(FixedMul(SarLongint(v1^.dy, 8), v2^.dx) - FixedMul(SarLongint(v1^.dx, 8), v2^.dy));
   If (den = 0) Then Begin
     result := 0;
     exit;
     //	I_Error ("P_InterceptVector: parallel");
   End;
-  num := FixedMul(SarLongint(v1^.x - v2^.x, 8), v1^.dy) +
-    FixedMul(SarLongint(v2^.y - v1^.y, 8), v1^.dx);
+  num := fixed_t(FixedMul(SarLongint(v1^.x - v2^.x, 8), v1^.dy) +
+    FixedMul(SarLongint(v2^.y - v1^.y, 8), v1^.dx));
   frac := FixedDiv(num, den);
 
   result := frac;

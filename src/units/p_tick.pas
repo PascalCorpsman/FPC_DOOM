@@ -117,7 +117,7 @@ Begin
   S_StartSound(mo, sfx_itmbk);
 
   // find which type to spawn
-  j := integer(NUMMOBJTYPES);
+  i := integer(NUMMOBJTYPES);
   For j := 0 To integer(NUMMOBJTYPES) - 1 Do Begin
     If (mthing^._type = mobjinfo[j].doomednum) Then Begin
       i := j;

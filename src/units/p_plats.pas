@@ -61,7 +61,7 @@ Begin
         res := T_MovePlane(plat^.sector,
           plat^.speed,
           plat^.high,
-          plat^.crush, 0, 1);
+          ord(plat^.crush), 0, 1);
 
         If (plat^._type = raiseAndChange)
           Or (plat^._type = raiseToNearestAndChange) Then Begin
@@ -100,7 +100,7 @@ Begin
       End;
 
     down: Begin
-        res := T_MovePlane(plat^.sector, plat^.speed, plat^.low, false, 0, -1);
+        res := T_MovePlane(plat^.sector, plat^.speed, plat^.low, 0, 0, -1);
         If (res = pastdest) Then Begin
           plat^.count := plat^.wait;
           plat^.status := waiting;
@@ -273,7 +273,8 @@ Begin
       And (activeplats[j]^.tag = line^.tag) Then Begin
       activeplats[j]^.oldstatus := activeplats[j]^.status;
       activeplats[j]^.status := in_stasis;
-      activeplats[j]^.thinker._function.acv := Nil;
+      // C sets the thinker function to NULL here. In this port Nil means "remove the thinker",
+      // but T_PlatRaise does nothing while status = in_stasis, so the thinker simply stays active.
     End;
 End;
 

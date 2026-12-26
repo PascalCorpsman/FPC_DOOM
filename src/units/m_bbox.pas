@@ -34,10 +34,10 @@ End;
 
 Procedure M_AddToBox(Var box: Array Of fixed_t; x, y: fixed_t);
 Begin
-  If (x < box[BOXLEFT]) Then box[BOXLEFT] := x;
-  If (x > box[BOXRIGHT]) Then box[BOXRIGHT] := x;
-  If (y < box[BOXBOTTOM]) Then box[BOXBOTTOM] := y;
-  If (y > box[BOXTOP]) Then box[BOXTOP] := y;
+  If (x < box[BOXLEFT]) Then box[BOXLEFT] := x
+  Else If (x > box[BOXRIGHT]) Then box[BOXRIGHT] := x;
+  If (y < box[BOXBOTTOM]) Then box[BOXBOTTOM] := y
+  Else If (y > box[BOXTOP]) Then box[BOXTOP] := y;
 End;
 
 End.

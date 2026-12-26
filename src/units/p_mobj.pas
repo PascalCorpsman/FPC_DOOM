@@ -238,7 +238,6 @@ Begin
   th^.z := fixed_t(th^.z + SarLongint(th^.momz, 1));
 
   If (Not P_TryMove(th, th^.x, th^.y)) Then Begin
-    P_TryMove(th, th^.x, th^.y); // DEBUG, dass muss natürlich wieder raus ..
     P_ExplodeMissile(th);
   End;
 End;
@@ -658,7 +657,7 @@ Begin
   If (mobj^.flags And MF_COUNTITEM) <> 0 Then
     totalitems := totalitems + 1;
 
-  mobj^.angle := ANG45 * (mthing^.angle Div 45);
+  mobj^.angle := angle_t(ANG45 * (mthing^.angle Div 45));
   If (mthing^.options And MTF_AMBUSH) <> 0 Then
     mobj^.flags := mobj^.flags Or MF_AMBUSH;
 
@@ -667,7 +666,7 @@ Begin
     mobj^.health := 1000 + musid;
   End;
   // [crispy] Lost Souls bleed Puffs
-  If (false {crispy^.coloredblood = COLOREDBLOOD_ALL}) And (i = integer(MT_SKULL)) Then
+  If (crispy.coloredblood = COLOREDBLOOD_ALL) And (i = integer(MT_SKULL)) Then
     mobj^.flags := mobj^.flags Or MF_NOBLOOD;
 
   // [crispy] blinking key or skull in the status bar
@@ -834,7 +833,7 @@ Var
 Begin
   // check for smooth step up
   If assigned(mo^.player) And (mo^.z < mo^.floorz) Then Begin
-    mo^.player^.viewheight := mo^.player^.viewheight - mo^.floorz - mo^.z;
+    mo^.player^.viewheight := mo^.player^.viewheight - (mo^.floorz - mo^.z);
     mo^.player^.deltaviewheight := SarLongint(DEFINE_VIEWHEIGHT - mo^.player^.viewheight, 3);
   End;
 
@@ -1029,7 +1028,7 @@ Begin
   // inherit attributes from deceased one
   mo := P_SpawnMobj(x, y, z, mobj^._type);
   mo^.spawnpoint := mobj^.spawnpoint;
-  mo^.angle := ANG45 * (mthing^.angle Div 45);
+  mo^.angle := angle_t(ANG45 * (mthing^.angle Div 45));
 
   // [crispy] count respawned monsters
   extrakills := extrakills + 1;

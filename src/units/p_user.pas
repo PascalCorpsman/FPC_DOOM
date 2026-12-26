@@ -209,7 +209,7 @@ Begin
   If (player^.mo^.flags And MF_JUSTATTACKED) <> 0 Then Begin
 
     cmd^.angleturn := 0;
-    //	cmd^.forwardmove = 0xc800/512; // WTF: Das muss verstanden und dann korrect umgesetzt werden ..
+    cmd^.forwardmove := $C800 Div 512; // = 100, zieht den Spieler mit der Kettensäge an den Gegner
     cmd^.sidemove := 0;
     player^.mo^.flags := player^.mo^.flags And (Not MF_JUSTATTACKED);
   End;
@@ -300,7 +300,8 @@ Begin
       And (player^.weaponowned[wp_chainsaw] <> 0)
       And (Not ((player^.readyweapon = wp_chainsaw)
       And (player^.powers[integer(pw_strength)] <> 0))) Then Begin
-      If player^.readyweapon <> wp_chainsaw Then // Corpsman, let the player switch between Chainsaw and fist
+      // Corpsman, let the player switch between Chainsaw and fist (but not in demos / netgames, they need the original behavior)
+      If (player^.readyweapon <> wp_chainsaw) Or (Not crispy.singleplayer) Then
         newweapon := wp_chainsaw;
     End;
 
@@ -416,11 +417,11 @@ Begin
   // OPTIMIZE: tablify angle
   // Note: a LUT allows for effects
   //  like a ramp with low health.
-  player^.bob :=
+  player^.bob := fixed_t(
     FixedMul(player^.mo^.momx, player^.mo^.momx)
-    + FixedMul(player^.mo^.momy, player^.mo^.momy);
+    + FixedMul(player^.mo^.momy, player^.mo^.momy));
 
-  player^.bob := player^.bob Shr 2;
+  player^.bob := SarLongint(player^.bob, 2);
 
   If (player^.bob > MAXBOB) Then player^.bob := MAXBOB;
 

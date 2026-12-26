@@ -99,7 +99,7 @@ Uses
   , m_argv, m_bbox
   , p_tick, p_extnodes, p_blockmap, p_local, p_mobj, p_switch, p_spec
   , r_data, r_main, r_things
-  , s_musinfo, s_sound
+  , s_musinfo, s_sound, st_stuff
   , z_zone
   ;
 
@@ -235,7 +235,7 @@ End;
 Procedure P_LoadVertexes(lump: int);
 Var
   i: int;
-  ml: Array Of mapvertex_t;
+  ml: ^mapvertex_t;
   li: Array Of vertex_t;
 Begin
   // Determine number of lumps:
@@ -269,7 +269,7 @@ End;
 Procedure P_LoadSectors(lump: int);
 Var
   i: int;
-  ms: Array Of mapsector_t;
+  ms: ^mapsector_t;
 Begin
 
   // [crispy] fail on missing sectors
@@ -479,7 +479,7 @@ End;
 Procedure P_LoadSubsectors(lump: int);
 Var
   i: int;
-  ms: Array Of mapsubsector_t;
+  ms: ^mapsubsector_t;
 
 Begin
   numsubsectors := W_LumpLength(lump) Div sizeof(mapsubsector_t);
@@ -504,7 +504,7 @@ End;
 Procedure P_LoadNodes(lump: int);
 Var
   i, j, k: int;
-  mn: Array Of mapnode_t;
+  mn: ^mapnode_t;
 Begin
   numnodes := W_LumpLength(lump) Div sizeof(mapnode_t);
   //    nodes = Z_Malloc (numnodes*sizeof(node_t),PU_LEVEL,0);
@@ -729,25 +729,25 @@ Begin
     End;
 
     // adjust bounding box to map blocks
-    block := SarLongint(bbox[BOXTOP] - bmaporgy + MAXRADIUS, MAPBLOCKSHIFT);
+    block := SarLongint(int(bbox[BOXTOP] - bmaporgy + MAXRADIUS), MAPBLOCKSHIFT);
     If block >= bmapheight Then Begin
       block := bmapheight - 1;
     End;
     sectors[i].blockbox[BOXTOP] := block;
 
-    block := SarLongint(bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS, MAPBLOCKSHIFT);
+    block := SarLongint(int(bbox[BOXBOTTOM] - bmaporgy - MAXRADIUS), MAPBLOCKSHIFT);
     If block < 0 Then Begin
       block := 0;
     End;
     sectors[i].blockbox[BOXBOTTOM] := block;
 
-    block := SarLongint(bbox[BOXRIGHT] - bmaporgx + MAXRADIUS, MAPBLOCKSHIFT);
+    block := SarLongint(int(bbox[BOXRIGHT] - bmaporgx + MAXRADIUS), MAPBLOCKSHIFT);
     If block >= bmapwidth Then Begin
       block := bmapwidth - 1;
     End;
     sectors[i].blockbox[BOXRIGHT] := block;
 
-    block := SarLongint(bbox[BOXLEFT] - bmaporgx - MAXRADIUS, MAPBLOCKSHIFT);
+    block := SarLongint(int(bbox[BOXLEFT] - bmaporgx - MAXRADIUS), MAPBLOCKSHIFT);
     If block < 0 Then Begin
       block := 0;
     End;
@@ -1169,7 +1169,7 @@ Begin
   // [crispy] fix long wall wobble
   P_SegLengths(false);
   // [crispy] blinking key or skull in the status bar
-//    memset(st_keyorskull, 0, sizeof(st_keyorskull));
+  FillChar(st_keyorskull, sizeof(st_keyorskull), 0);
 
   bodyqueslot := 0;
   deathmatch_p := 0;

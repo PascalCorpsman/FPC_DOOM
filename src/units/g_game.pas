@@ -369,16 +369,13 @@ Begin
   End
   Else If (gamemission = pack_master) Then Begin
     Case (gamemap) Of
-      20: If (secretexit) Then Begin
-        End;
+      20: If (Not secretexit) Then F_StartFinale();
       21: F_StartFinale();
     End;
   End
   Else If (gamemode = commercial) Then Begin
     Case (gamemap) Of
-      15, 31: If (Not secretexit) Then Begin
-        End;
-
+      15, 31: If (secretexit) Then F_StartFinale();
       6, 11, 20, 30: F_StartFinale();
     End;
   End
@@ -1006,7 +1003,7 @@ Begin
         + ord(GAMMALVL0[2]) Shl 8
         + ord(GAMMALVL0[3]) Shl 16
         + ord(GAMMALVL0[4]) Shl 24;
-      wminfo.partime := TICRATE * cpars32;
+      wminfo.partime := int(int64(TICRATE) * cpars32);
     End
       // [crispy] support [PARS] sections in BEX files
 //        else if (bex_cpars[gamemap-1])
@@ -1474,7 +1471,7 @@ Begin
 
             BTS_SAVEGAME: Begin
                 // [crispy] never override savegames by demo playback
-                If (demoplayback) Then break;
+                If (demoplayback) Then continue; // C: break leaves only the switch, not the player loop
 
                 If (savedescription = '') Then Begin
                   savedescription := 'NET GAME';
@@ -1770,10 +1767,10 @@ Begin
 
     If ((map > 9) And (gamemode <> commercial)) Then Begin
       // [crispy] support E1M10 "Sewers"
-      //      if (!crispy->havee1m10 || episode != 1)
-      //      map = 9;
-      //      else
-      //      map = 10;
+      If (Not crispy.havee1m10) Or (episode <> 1) Then
+        map := 9
+      Else
+        map := 10;
     End;
   End;
 
@@ -2625,7 +2622,7 @@ Begin
   nodrawers := start;
 
   // switch to fast tics running mode if not in -timedemo
-  If (timingdemo) Then Begin
+  If (Not timingdemo) Then Begin
     singletics := start;
   End;
 End;

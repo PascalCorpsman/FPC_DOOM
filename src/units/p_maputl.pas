@@ -424,16 +424,16 @@ Var
   frac, num, den: fixed_t;
 Begin
   //#if 1
-  den := FixedMul(SarLongint(v1^.dy, 8), v2^.dx) - FixedMul(SarLongint(v1^.dx, 8), v2^.dy);
+  den := fixed_t(FixedMul(SarLongint(v1^.dy, 8), v2^.dx) - FixedMul(SarLongint(v1^.dx, 8), v2^.dy));
 
   If (den = 0) Then Begin
     result := 0;
     exit;
   End;
   //	I_Error ('P_InterceptVector: parallel');
-  num :=
+  num := fixed_t(
     FixedMul(SarLongint(v1^.x - v2^.x, 8), v1^.dy)
-    + FixedMul(SarLongint(v2^.y - v1^.y, 8), v1^.dx);
+    + FixedMul(SarLongint(v2^.y - v1^.y, 8), v1^.dx));
 
   frac := FixedDiv(num, den);
 
@@ -743,11 +743,11 @@ Begin
     End;
 
     If (SarLongint(yintercept, FRACBITS) = mapy) Then Begin
-      yintercept := yintercept + ystep;
+      yintercept := fixed_t(yintercept + ystep);
       mapx := mapx + mapxstep;
     End
     Else If (SarLongint(xintercept, FRACBITS) = mapx) Then Begin
-      xintercept := xintercept + xstep;
+      xintercept := fixed_t(xintercept + xstep);
       mapy := mapy + mapystep;
     End;
   End;

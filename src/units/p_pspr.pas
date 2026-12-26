@@ -242,8 +242,8 @@ Begin
   P_SetMobjState(player^.mo, S_PLAY_ATK1);
   newstate := weaponinfo[integer(player^.readyweapon)].atkstate;
   P_SetPsprite(player, ps_weapon, newstate);
-  If (Not crispy.fistisquit) Or
-    ((player^.readyweapon <> wp_fist) And (crispy.fistisquit))
+  If (Not critical^.fistisquit) Or
+    (player^.readyweapon <> wp_fist)
     Then Begin
     P_NoiseAlert(player^.mo, player^.mo);
   End;
@@ -612,7 +612,7 @@ Begin
 
   P_BulletSlope(player^.mo);
 
-  P_GunShot(player^.mo, odd(Not player^.refire));
+  P_GunShot(player^.mo, player^.refire = 0);
 
   A_Recoil(player);
 End;
@@ -659,13 +659,13 @@ Begin
     linetarget^.x, linetarget^.y);
   If (angle_t(angle - player^.mo^.angle) > ANG180) Then Begin
 
-    If (int((angle - player^.mo^.angle)) < -ANG90 Div 20) Then
+    If (int(angle_t(angle - player^.mo^.angle)) < -ANG90 Div 20) Then
       player^.mo^.angle := angle_t(angle + ANG90 Div 21)
     Else
       player^.mo^.angle := angle_t(player^.mo^.angle - ANG90 Div 20);
   End
   Else Begin
-    If (angle - player^.mo^.angle > ANG90 / 20) Then Begin
+    If (angle_t(angle - player^.mo^.angle) > ANG90 Div 20) Then Begin
       player^.mo^.angle := angle_t(angle - ANG90 Div 21)
     End
     Else
