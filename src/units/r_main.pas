@@ -740,6 +740,7 @@ Begin
   // single subsector is a special case
   If (numnodes = 0) Then Begin
     result := @subsectors[0];
+    exit;
   End;
   nodenum := numnodes - 1;
 
@@ -814,10 +815,10 @@ Begin
 
   // apply new yslope[] whenever "lookdir", "detailshift" or "screenblocks" change
   If screenblocks < 11 Then Begin
-    tempCentery := viewheight Div 2 + (pitch * (1 Shr crispy.hires)) * (screenblocks) Div 10;
+    tempCentery := viewheight Div 2 + (pitch * (1 Shl crispy.hires)) * (screenblocks) Div 10;
   End
   Else Begin
-    tempCentery := viewheight Div 2 + (pitch * (1 Shr crispy.hires)) * (11) Div 10;
+    tempCentery := viewheight Div 2 + (pitch * (1 Shl crispy.hires)) * (11) Div 10;
   End;
   If (centery <> tempCentery) Then Begin
     centery := tempCentery;

@@ -117,7 +117,7 @@ Begin
   While rw_x < rw_stopx Do Begin
 
     // mark floor / ceiling areas
-    yl := SarLongint((topfrac + heightunit - 1), heightbits); // [crispy] WiggleFix
+    yl := int(SarInt64((topfrac + heightunit - 1), heightbits)); // [crispy] WiggleFix
 
     // no space above wall?
     If (yl < ceilingclip[rw_x] + 1) Then
@@ -137,7 +137,7 @@ Begin
       End;
     End;
 
-    yh := SarLongint(bottomfrac, heightbits); // [crispy] WiggleFix
+    yh := int(SarInt64(bottomfrac, heightbits)); // [crispy] WiggleFix
 
     If (yh >= floorclip[rw_x]) Then
       yh := floorclip[rw_x] - 1;
@@ -276,7 +276,7 @@ Type
   End;
 
 Const
-  scale_values: Array[0..8] Of TScaleValue =
+  scale_values: Array[0..7] Of TScaleValue =
   (
     (clamp: 2048 * FRACUNIT; heightbits: 12),
     (clamp: 1024 * FRACUNIT; heightbits: 12),
@@ -285,8 +285,7 @@ Const
     (clamp: 512 * FRACUNIT; heightbits: 10),
     (clamp: 256 * FRACUNIT; heightbits: 10),
     (clamp: 256 * FRACUNIT; heightbits: 9),
-    (clamp: 128 * FRACUNIT; heightbits: 9),
-    (clamp: 64 * FRACUNIT; heightbits: 9)
+    (clamp: 128 * FRACUNIT; heightbits: 9)
     );
 
 Procedure R_FixWiggle(sector: Psector_t);
@@ -311,7 +310,7 @@ Begin
 
       sector^.cachedheight := height;
       sector^.scaleindex := 0;
-      height := height Shr 7;
+      height := height Shr 8; // C: height >>= 7; while (height >>= 1) -> the first shift happens before the first check
 
       // calculate adjustment
       While (height <> 0) Do Begin
@@ -343,7 +342,7 @@ Begin
   den := FixedMul(rw_distance, finesine[anglea Shr ANGLETOFINESHIFT]);
   num := FixedMul(projection, finesine[angleb Shr ANGLETOFINESHIFT]) Shl detailshift;
 
-  If (den > (num Shr 16)) Then Begin
+  If (den > SarLongint(num, 16)) Then Begin // num can be negative
 
     scale := FixedDiv(num, den);
 
@@ -634,7 +633,7 @@ Begin
     // OPTIMIZE: get rid of LIGHTSEGSHIFT globally
     If Not assigned(fixedcolormap) Then Begin
 
-      lightnum := (frontsector^.rlightlevel Shr LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
+      lightnum := SarLongint(frontsector^.rlightlevel, LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
 
       // [crispy] smoother fake contrast
       lightnum := lightnum + curline^.fakecontrast;
@@ -753,7 +752,7 @@ Begin
   backsector := curline^.backsector;
   texnum := texturetranslation[curline^.sidedef^.midtexture];
 
-  lightnum := (frontsector^.rlightlevel Shr LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
+  lightnum := SarLongint(frontsector^.rlightlevel, LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
 
   // [crispy] smoother fake contrast
   lightnum := lightnum + curline^.fakecontrast;

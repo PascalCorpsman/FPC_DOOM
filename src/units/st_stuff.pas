@@ -136,7 +136,7 @@ Const
 
   ST_NUMFACES = (ST_FACESTRIDE * ST_NUMPAINFACES + ST_NUMEXTRAFACES);
 
-  ST_FACESX = 143 + 10; // WTF: Hack für w_faces (Achtung 3 mal)
+  ST_FACESX = 143;
   ST_FACESY = 168;
 
   // Location of status bar
@@ -1227,7 +1227,7 @@ Begin
       End;
       patch := W_CacheLumpNum(lump, PU_CACHE);
       // [crispy] (23,179) is the center of the Ammo widget
-      V_DrawPatch(ST_AMMOX - 2 * 21 - SHORT(patch^.width) Div 2 + SHORT(patch^.leftoffset),
+      V_DrawPatch(ST_AMMOX - 21 - SHORT(patch^.width) Div 2 + SHORT(patch^.leftoffset),
         179 - SHORT(patch^.height) Div 2 + SHORT(patch^.topoffset),
         patch);
     End;
@@ -1275,10 +1275,8 @@ Begin
     Else
       V_CopyRect(ST_FX + WIDESCREENDELTA, 1, st_backing_screen, faceback[0]^.width, ST_HEIGHT - 1, ST_FX + WIDESCREENDELTA, ST_Y + 1);
   End;
-  // WTF: Hack für w_faces (Achtung 3 mal)
-  WIDESCREENDELTA := 1;
+
   STlib_updateMultIcon(@w_faces, refresh);
-  WIDESCREENDELTA := 0;
 
   For i := 0 To 2 Do
     STlib_updateMultIcon(@w_keyboxes[i], refresh);
@@ -1308,7 +1306,7 @@ End;
 
 Procedure ST_Drawer(fullscreen, refresh: boolean);
 Begin
-  st_statusbaron := (Not fullscreen) Or ((automapactive) And (true {!crispy->automapoverlay}));
+  st_statusbaron := (Not fullscreen) Or ((automapactive) And (crispy.automapoverlay = 0));
   // [crispy] immediately redraw status bar after help screens have been shown
   st_firsttime := st_firsttime Or refresh Or inhelpscreens;
 
@@ -1440,8 +1438,8 @@ Begin
       // 'dqd' cheat for toggleable god mode
       If (cht_CheckCheatSP(cheat_god, chr(ev^.data2)) <> 0) Then Begin
         // [crispy] dead players are first respawned at the current position
+        FillChar(mt, sizeof(mt), 0); // mt._type is evaluated below, even if the player is alive
         If (plyr^.playerstate = PST_DEAD) Then Begin
-          FillChar(mt, sizeof(mt), 0);
           mt.x := SarLongint(plyr^.mo^.x, FRACBITS);
           mt.y := SarLongint(plyr^.mo^.y, FRACBITS);
           mt.angle := angle_t((plyr^.mo^.angle + ANG45 Div 2) * uint64_t(45) Div ANG45);

@@ -951,6 +951,8 @@ Begin
   m_y := m_y - m_h Div 2;
   m_x2 := m_x + m_w;
   m_y2 := m_y + m_h;
+  prev_m_x := m_x; // [crispy]
+  prev_m_y := m_y; // [crispy]
   next_m_x := m_x; // [crispy]
   next_m_y := m_y; // [crispy]
 End;
@@ -1018,7 +1020,7 @@ Begin
   End;
 
   If (crispy.automaprotate <> 0) Then Begin
-    AM_rotate(@incx, @incy, -mapangle);
+    AM_rotate(@incx, @incy, angle_t(-mapangle));
   End;
 
   next_m_x := next_m_x + incx;
@@ -1382,7 +1384,7 @@ Begin
   Else If (ml^.b.y < m_y) Then
     outcode2 := BOTTOM;
 
-  If (outcode1 <> 0) And (outcode2 <> 0) Then
+  If (outcode1 And outcode2) <> 0 Then
     exit; // trivially outside
 
   If (ml^.a.x < m_x) Then
@@ -1395,7 +1397,7 @@ Begin
   Else If (ml^.b.x > m_x2) Then
     outcode2 := outcode2 Or RIGHT;
 
-  If (outcode1 <> 0) And (outcode2 <> 0) Then
+  If (outcode1 And outcode2) <> 0 Then
     exit; // trivially outside
 
   // transform to frame-buffer coordinates.
@@ -1407,7 +1409,7 @@ Begin
   DOOUTCODE(outcode1, fl^.a.x, fl^.a.y);
   DOOUTCODE(outcode2, fl^.b.x, fl^.b.y);
 
-  If (outcode1 <> 0) And (outcode2 <> 0) Then
+  If (outcode1 And outcode2) <> 0 Then
     exit;
 
   While (outcode1 <> 0) Or (outcode2 <> 0) Do Begin
@@ -1458,7 +1460,7 @@ Begin
       DOOUTCODE(outcode2, fl^.b.x, fl^.b.y);
     End;
 
-    If (outcode1 <> 0) And (outcode2 <> 0) Then
+    If (outcode1 And outcode2) <> 0 Then
       exit; // trivially outside
   End;
   result := true;
@@ -1791,9 +1793,9 @@ Begin
     start := start - m_h Div 2;
   End;
   // [crispy] fix losing grid lines near the automap boundary
-  If ((start - (bmaporgx Shr FRACTOMAPBITS)) Mod gridsize) <> 0 Then
+  If ((start - SarLongint(bmaporgx, FRACTOMAPBITS)) Mod gridsize) <> 0 Then
     start := start + // (MAPBLOCKUNITS shl FRACBITS)
-    -((start - (bmaporgx Shr FRACTOMAPBITS)) Mod gridsize);
+    -((start - SarLongint(bmaporgx, FRACTOMAPBITS)) Mod gridsize);
   _end := m_x + m_w;
   If (crispy.automaprotate <> 0) Then Begin
     _end := _end + m_h Div 2;
@@ -1825,9 +1827,9 @@ Begin
     start := start - m_w Div 2;
   End;
   // [crispy] fix losing grid lines near the automap boundary
-  If ((start - (bmaporgy Shr FRACTOMAPBITS)) Mod gridsize) <> 0 Then
+  If ((start - SarLongint(bmaporgy, FRACTOMAPBITS)) Mod gridsize) <> 0 Then
     start := start + // (MAPBLOCKUNITS shl FRACBITS)
-    -((start - (bmaporgy Shr FRACTOMAPBITS)) Mod gridsize);
+    -((start - SarLongint(bmaporgy, FRACTOMAPBITS)) Mod gridsize);
   _end := m_y + m_h;
   If (crispy.automaprotate <> 0) Then Begin
     _end := _end + m_w Div 2;
@@ -1976,11 +1978,13 @@ Begin
       If (crispy.automaprotate <> 0) Then Begin
         AM_rotatePoint(@pt);
       End;
-      fx := (CXMTOF(pt.x) {Shr crispy.hires}) - 1;
-      fy := (CYMTOF(pt.y) {Shr crispy.hires}) - 2;
-      fx_flip := (flipscreenwidth[CXMTOF(pt.x)] {Shr crispy.hires}) - 1;
-      If (fx >= f_x) And (fx <= (f_w {Shr crispy.hires}) - w) And (fy >= f_y) And (fy <= (f_h {Shr crispy.hires}) - h) Then
+      fx := int(SarInt64(CXMTOF(pt.x), crispy.hires)) - 1;
+      fy := int(SarInt64(CYMTOF(pt.y), crispy.hires)) - 2;
+      If (fx >= f_x) And (fx <= (f_w Shr crispy.hires) - w) And (fy >= f_y) And (fy <= (f_h Shr crispy.hires) - h) Then Begin
+        // flipscreenwidth is only defined for visible columns
+        fx_flip := (flipscreenwidth[CXMTOF(pt.x)] Shr crispy.hires) - 1;
         V_DrawPatchDirect(fx_flip - WIDESCREENDELTA, fy, marknums[i]);
+      End;
     End;
   End;
 End;
@@ -2008,7 +2012,7 @@ Begin
     mapcenter.y := m_y + m_h Div 2;
     // [crispy] keep the map static in overlay mode
     // if not following the player
-    If (Not ((followplayer = 0) And (crispy.automapoverlay = 0))) Then
+    If (Not ((followplayer = 0) And (crispy.automapoverlay <> 0))) Then
       mapangle := angle_t(ANG90 - plr^.mo^.angle);
   End;
 

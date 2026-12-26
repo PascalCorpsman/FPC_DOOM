@@ -462,7 +462,7 @@ Begin
   j := -1;
   For i := 0 To high(solidsegs) Do Begin
     If solidsegs[i].last >= sx2 Then Begin
-      j := i - 1;
+      j := i;
       break;
     End;
   End;

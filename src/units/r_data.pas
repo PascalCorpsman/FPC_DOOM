@@ -170,7 +170,7 @@ Var
 
 Procedure R_InitColormaps();
 Var
-  playpal: Array Of Byte;
+  playpal: PByte;
   i, j: Integer;
   lump: int;
   rs, gs, bs, r, g, b: Byte;
@@ -388,7 +388,7 @@ Begin
 
       If (x2 > texture^.width) Then x2 := texture^.width;
       If (x1 < 0) Then x1 := 0;
-      index := 0;
+      index := x1 - patch^.originx; // the first columns of the patch are not visible, if originx < 0
       For x := x1 To x2 - 1 Do Begin
         // [crispy] generate composites for all columns
 //		if (patchcount[x] > 1) // Only multipatched columns
@@ -902,7 +902,7 @@ Var
   key: unsigned_int;
 Begin
   // "NoTexture" marker.
-  If (name[1] = '-') Then Begin
+  If (name <> '') And (name[1] = '-') Then Begin
     result := 0;
     exit;
   End;
@@ -1281,7 +1281,15 @@ Function R_GetColumn(tex, col: int): PByte;
 Var
   ofs: int;
 Begin
-  col := col And texturewidthmask[tex];
+  // [crispy] wrapping column getter function for any non-power-of-two textures
+  While (col < 0) Do
+    col := col + texturewidth[tex];
+  If (texturewidthmask[tex] + 1 = texturewidth[tex]) Then Begin
+    col := col And texturewidthmask[tex];
+  End
+  Else Begin
+    col := col Mod texturewidth[tex];
+  End;
   ofs := texturecolumnofs2[tex][col];
   If Not assigned(texturecomposite2[tex]) Then R_GenerateComposite(tex);
   result := @texturecomposite2[tex][ofs];
@@ -1327,7 +1335,8 @@ Begin
     // [crispy] fix absurd texture name in error message
      // [crispy] make non-fatal
     WriteLn(StdErr, format('R_TextureNumForName: %s not found', [name]));
-    result := 0; // WTF: warum ist das nicht -1 wie immer ?
+    result := 0; // 0 = "no texture", with -1 the callers would access the texture arrays out of range
+    exit;
   End;
   result := i;
 End;
