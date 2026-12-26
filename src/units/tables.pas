@@ -2102,7 +2102,9 @@ Const
     );
 
 Var
-  finecosine: Array Of fixed_t; // Wird im Initialization gesetzt
+  // Must be a plain pointer: assigning @finesine[..] to a dynamic array makes FPC
+  // increment a "reference counter" 16 byte in front of it, which is finesine[2044].
+  finecosine: ^fixed_t; // Wird im Initialization gesetzt
 
 Function SlopeDiv(num: unsigned_int; den: unsigned_int): int;
 Function SlopeDivCrispy(num: unsigned_int; den: unsigned_int): int;

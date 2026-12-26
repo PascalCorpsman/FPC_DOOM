@@ -809,7 +809,10 @@ Begin
     And (Not assigned(player) Or ((player^.cmd.forwardmove = 0) And (player^.cmd.sidemove = 0)))
     Then Begin
     // if in a walking frame, stop moving
-    If assigned(player) And (((player^.mo^.state - @states[0]) - integer(S_PLAY_RUN1)) < 4) Then
+    // C: (unsigned)((player->mo->state - states) - S_PLAY_RUN1) < 4
+    If assigned(player)
+      And (player^.mo^.state >= @states[integer(S_PLAY_RUN1)])
+      And (player^.mo^.state <= @states[integer(S_PLAY_RUN4)]) Then
       P_SetMobjState(player^.mo, S_PLAY);
     mo^.momx := 0;
     mo^.momy := 0;
@@ -902,7 +905,7 @@ Begin
         // Decrease viewheight for a moment
         // after hitting the ground (hard),
         // and utter appropriate sound.
-        mo^.player^.deltaviewheight := mo^.momz Shr 3;
+        mo^.player^.deltaviewheight := SarLongint(mo^.momz, 3); // momz is negative here
         // [crispy] center view if not using permanent mouselook
         If (crispy.mouselook = 0) Then
           mo^.player^.centering := true;

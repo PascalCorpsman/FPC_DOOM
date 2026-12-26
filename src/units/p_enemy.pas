@@ -396,13 +396,13 @@ Begin
     good := false;
 
     Repeat
+      numspechit := numspechit - 1; // C: while (numspechit--) -> decrement before access
       ld := spechit[numspechit];
       // if the special is not a door
       // that can be opened,
       // return false
       If (P_UseSpecialLine(actor, ld, 0)) Then
         good := true;
-      numspechit := numspechit - 1;
     Until numspechit = 0;
     result := good;
     exit;
@@ -601,6 +601,7 @@ Begin
     // so fight back!
     actor^.flags := actor^.flags And Not MF_JUSTHIT;
     result := true;
+    exit;
   End;
 
   If (actor^.reactiontime <> 0) Then
@@ -613,7 +614,7 @@ Begin
   If (actor^.info^.meleestate = S_NULL) Then
     dist := dist - 128 * FRACUNIT; // no melee attack, so fire more
 
-  dist := dist Shr FRACBITS;
+  dist := SarLongint(dist, FRACBITS); // dist can be negative
 
   // [crispy] generalization of the Arch Vile's different attack range
   If (actor^.info^.maxattackrange > 0) Then Begin

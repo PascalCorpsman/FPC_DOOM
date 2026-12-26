@@ -1794,7 +1794,7 @@ Begin
 
   // [crispy] make sure "fast" parameters are really only applied once
   If ((fastparm) Or (skill = sk_nightmare)) And (Not fast_applied) Then Begin
-    For i := integer(S_SARG_RUN1) To integer(S_SARG_PAIN2) - 1 Do Begin
+    For i := integer(S_SARG_RUN1) To integer(S_SARG_PAIN2) Do Begin
       // [crispy] Fix infinite loop caused by Demon speed bug
       If (states[i].tics > 1) Then Begin
         states[i].tics := states[i].tics Shr 1;
@@ -1806,7 +1806,7 @@ Begin
     fast_applied := true;
   End
   Else If (Not fastparm) And (skill <> sk_nightmare) And (fast_applied) Then Begin
-    For i := integer(S_SARG_RUN1) To integer(S_SARG_PAIN2) - 1 Do Begin
+    For i := integer(S_SARG_RUN1) To integer(S_SARG_PAIN2) Do Begin
       states[i].tics := states[i].tics Shl 1;
     End;
     mobjinfo[integer(MT_BRUISERSHOT)].speed := 15 * FRACUNIT;
