@@ -1621,7 +1621,7 @@ Begin
   // Disable automatic loading of Master Levels, No Rest for the Living and
   // Sigil.
   //
-  If (Not M_ParmExists('-nosideload')) And (gamemode <> shareware) And (demolumpname <> '') Then Begin
+  If (Not M_ParmExists('-nosideload')) And (gamemode <> shareware) And (demolumpname = '') Then Begin
     //	if (gamemode == retail &&
     //	    gameversion == exe_ultimate &&
     //	    gamevariant != freedoom &&

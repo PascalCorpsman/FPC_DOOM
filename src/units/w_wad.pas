@@ -282,7 +282,8 @@ Begin
   result := -1;
   // TODO: Das mittels eines Suchbaums oder was anderem Machen !
   name := LowerCase(name);
-  For i := 0 To high(Lumps) Do Begin
+  // Scan backwards, so that later lumps override earlier ones
+  For i := high(Lumps) Downto 0 Do Begin
     If Lumps[i].name = name Then Begin
       result := i;
       exit;
@@ -313,7 +314,7 @@ Var
   i: int;
 Begin
   For i := afrom Downto ato Do Begin
-    If lumpinfo[i].name = name Then Begin
+    If lumpinfo[i].name = UpperCase(name) Then Begin
       result := i;
       exit;
     End;
@@ -440,7 +441,7 @@ End;
 
 Function W_WadNameForLump(Const lump: lumpinfo_t): String;
 Begin
-  result := lump.name;
+  result := ExtractFileName(lump.wad_file);
 End;
 
 Function W_IsIWADLump(Const lump: lumpinfo_t): Boolean;

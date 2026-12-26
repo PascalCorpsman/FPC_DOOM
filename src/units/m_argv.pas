@@ -57,7 +57,10 @@ Var
 Begin
   result := 0;
   For i := 1 To ParamCount - num_args Do Begin
-    If check = ParamStr(i) Then result := i;
+    If SameText(check, ParamStr(i)) Then Begin
+      result := i;
+      exit;
+    End;
   End
 End;
 

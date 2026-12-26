@@ -295,7 +295,7 @@ Begin
       continue;
     End;
     w := hu_font[c]^.width;
-    If (cx + w > SCREENWIDTH) Then exit; // Wir würden über den Rechten Rand heraus malen
+    If (cx + w > ORIGWIDTH) Then exit; // Wir würden über den Rechten Rand heraus malen
     V_DrawPatchDirect(cx, cy, hu_font[c]);
     cx := cx + w;
     inc(i);
@@ -1813,7 +1813,7 @@ Var
   wadname: String;
 Begin
   // map from IWAD or PWAD?
-  If assigned(maplumpinfo) And (W_IsIWADLump(maplumpinfo^) And (savegamedir = '')) Then Begin
+  If assigned(maplumpinfo) And (W_IsIWADLump(maplumpinfo^) And (savegamedir <> '')) Then Begin
     savegamestrings[itemOn] := maplumpinfo^.name;
   End
   Else Begin

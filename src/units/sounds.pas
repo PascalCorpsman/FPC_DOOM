@@ -489,5 +489,7 @@ Initialization
   SOUND('intnet', 60);
   SOUND('intdms', 60);
 
+  // s_sfx is a dynamic array, every SetLength above may have moved it -> set the link when the table is complete
+  s_sfx[integer(sfx_chgun)].link := @s_sfx[integer(sfx_pistol)];
 End.
 
