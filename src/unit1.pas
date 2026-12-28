@@ -247,7 +247,10 @@ Begin
     I_FinishUpdate;
   End;
   exit2d;
+  // GTK3 presents after OnPaint; SwapBuffers there would queue another render.
+{$IFNDEF LCLGTK3}
   OpenGLControl1.SwapBuffers;
+{$ENDIF}
 {$IFDEF CALC_TICKS_PER_SECOND}
   aTime := GetTickCount64;
   If Counter1s = 0 Then Counter1s := aTime;
