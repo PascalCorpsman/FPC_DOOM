@@ -66,10 +66,12 @@ Begin
   If (BASS_GetVersion() Shr 16) <> Bassversion Then Begin
     writeln(stderr, 'Unable to set up sound.');
     result := false;
+    exit;
   End;
   If (Not Bass_init(-1, 44100, 0, {$IFDEF Windows}0{$ELSE}Nil{$ENDIF}, Nil)) Then Begin
     writeln(stderr, format('Error initialising SDL_mixer: %d', [BASS_ErrorGetCode()]));
     result := false;
+    exit;
   End;
   If assigned(BassSoundManager) Then BassSoundManager.free;
   BassSoundManager := TBassSoundManager.Create();
@@ -122,6 +124,7 @@ End;
 Function I_SDL_StartSound(sfxinfo: Psfxinfo_t; channel: int; vol: int;
   sep: int; pitch: int): int;
 Begin
+  result := -1;
   If Not sound_initialized Then exit;
   BassSoundManager.StartSound(sfxinfo);
   result := 0;

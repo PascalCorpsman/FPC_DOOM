@@ -772,7 +772,7 @@ Begin
   End
   Else If (sp_state And 1) <> 0 Then Begin
     cnt_pause := cnt_pause - 1;
-    If (cnt_pause <> 0) Then Begin
+    If (cnt_pause = 0) Then Begin
       sp_state := sp_state + 1;
       cnt_pause := TICRATE;
     End;

@@ -13,7 +13,7 @@ Uses
 Function EV_DoFloor(line: Pline_t; floortype: floor_e): int;
 Function EV_BuildStairs(line: Pline_t; _type: stair_e): int;
 
-Function T_MovePlane(sector: Psector_t; speed: fixed_t; dest: fixed_t; crush: boolean; floorOrCeiling: int; direction: int): result_e;
+Function T_MovePlane(sector: Psector_t; speed: fixed_t; dest: fixed_t; crush: int; floorOrCeiling: int; direction: int): result_e;
 
 Implementation
 
@@ -109,7 +109,8 @@ Begin
     sec^.specialdata := floor;
     floor^.thinker._function.acp1 := @T_MoveFloor;
     floor^._type := floortype;
-    floor^.crush := false;
+    floor^.crush := 0;
+    floor^.newspecial := 0;
 
     Case (floortype) Of
       lowerFloor: Begin
@@ -138,7 +139,7 @@ Begin
       raiseFloorCrush,
         raiseFloor: Begin
           If floortype = raiseFloorCrush Then
-            floor^.crush := true;
+            floor^.crush := 1;
           floor^.direction := 1;
           floor^.sector := sec;
           floor^.speed := FLOORSPEED;
@@ -209,7 +210,9 @@ Begin
           floor^.speed := FLOORSPEED;
           floor^.floordestheight := P_FindLowestFloorSurrounding(sec);
           floor^.texture := sec^.floorpic;
-          For i := 0 To sec^.linecount - 1 Do Begin
+          // sec changes inside the loop, so the limit has to be evaluated each time (like in C)
+          i := 0;
+          While (i < sec^.linecount) And (i <= high(sectors[secnum].lines)) Do Begin
             If (twoSided(secnum, i) <> 0) Then Begin
               If ((getSide(secnum, i, 0)^.sector - @sectors[0]) Div sizeof(sectors[0]) = secnum) Then Begin
                 sec := getSector(secnum, i, 1);
@@ -228,6 +231,7 @@ Begin
                 End;
               End;
             End;
+            i := i + 1;
           End;
         End;
     Else Begin
@@ -300,7 +304,7 @@ Begin
     // e6y
     // Uninitialized crush field will not be equal to 0 or 1 (true)
     // with high probability. So, initialize it with any other value
-    floor^.crush := odd(STAIRS_UNINITIALIZED_CRUSH_FIELD_VALUE);
+    floor^.crush := STAIRS_UNINITIALIZED_CRUSH_FIELD_VALUE;
 
     texture := sec^.floorpic;
 
@@ -350,7 +354,7 @@ Begin
         // e6y
         // Uninitialized crush field will not be equal to 0 or 1 (true)
         // with high probability. So, initialize it with any other value
-        floor^.crush := odd(STAIRS_UNINITIALIZED_CRUSH_FIELD_VALUE);
+        floor^.crush := STAIRS_UNINITIALIZED_CRUSH_FIELD_VALUE;
         ok := 1;
         break;
       End;
@@ -366,7 +370,7 @@ End;
 //
 
 Function T_MovePlane(sector: Psector_t; speed: fixed_t; dest: fixed_t;
-  crush: boolean; floorOrCeiling: int; direction: int): result_e;
+  crush: int; floorOrCeiling: int; direction: int): result_e;
 
 Var
   flag: boolean;
@@ -388,10 +392,10 @@ Begin
               If (sector^.floorheight - speed < dest) Then Begin
                 lastpos := sector^.floorheight;
                 sector^.floorheight := dest;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 If (flag = true) Then Begin
                   sector^.floorheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   //return crushed;
                 End;
                 result := pastdest;
@@ -400,10 +404,10 @@ Begin
               Else Begin
                 lastpos := sector^.floorheight;
                 sector^.floorheight := sector^.floorheight - speed;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 If (flag) Then Begin
                   sector^.floorheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   result := crushed;
                   exit;
                 End;
@@ -414,10 +418,10 @@ Begin
               If (sector^.floorheight + speed > dest) Then Begin
                 lastpos := sector^.floorheight;
                 sector^.floorheight := dest;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 If (flag) Then Begin
                   sector^.floorheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   //result :=  crushed;
                   // exit;
                 End;
@@ -428,14 +432,14 @@ Begin
                 // COULD GET CRUSHED
                 lastpos := sector^.floorheight;
                 sector^.floorheight := sector^.floorheight + speed;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 If (flag) Then Begin
-                  If (crush = true) Then Begin
+                  If (crush = 1) Then Begin
                     result := crushed;
                     exit;
                   End;
                   sector^.floorheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   result := crushed;
                   exit;
                 End;
@@ -452,11 +456,11 @@ Begin
 
                 lastpos := sector^.ceilingheight;
                 sector^.ceilingheight := dest;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
 
                 If (flag) Then Begin
                   sector^.ceilingheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   // result := crushed;
                   // Exit;
                 End;
@@ -467,15 +471,15 @@ Begin
                 // COULD GET CRUSHED
                 lastpos := sector^.ceilingheight;
                 sector^.ceilingheight := sector^.ceilingheight - speed;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
 
                 If (flag) Then Begin
-                  If (crush = true) Then Begin
+                  If (crush = 1) Then Begin
                     result := crushed;
                     exit;
                   End;
                   sector^.ceilingheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   result := crushed;
                   exit;
                 End;
@@ -486,11 +490,11 @@ Begin
               If (sector^.ceilingheight + speed > dest) Then Begin
                 lastpos := sector^.ceilingheight;
                 sector^.ceilingheight := dest;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 If (flag) Then Begin
 
                   sector^.ceilingheight := lastpos;
-                  P_ChangeSector(sector, crush);
+                  P_ChangeSector(sector, crush <> 0);
                   // result := crushed;
                   // Exit;
                 End;
@@ -500,7 +504,7 @@ Begin
               Else Begin
                 lastpos := sector^.ceilingheight;
                 sector^.ceilingheight := sector^.ceilingheight + speed;
-                flag := P_ChangeSector(sector, crush);
+                flag := P_ChangeSector(sector, crush <> 0);
                 //// UNUSED
                 //#if 0
                 //		if (flag == true)

@@ -498,7 +498,7 @@ Begin
   // calculate edges of the shape
   // [crispy] fix sprite offsets for mirrored sprites
   If flip Then Begin
-    tx := tx - spritewidth[lump] - spriteoffset[lump];
+    tx := tx - (spritewidth[lump] - spriteoffset[lump]);
   End
   Else Begin
     tx := tx - spriteoffset[lump];
@@ -585,7 +585,7 @@ Begin
 
   // [crispy] colored blood
   If (crispy.coloredblood <> 0) And
-    ((thing^._type = MT_BLOOD) Or ((thing^.state - @states[0]) = integer(S_GIBS))) And
+    ((thing^._type = MT_BLOOD) Or ((thing^.state - @states[0]) Div sizeof(states[0]) = integer(S_GIBS))) And
     assigned(thing^.target) Then Begin
     // [crispy] Thorn Things in Hacx bleed green blood
     If (gamemission = pack_hacx) Then Begin
@@ -637,7 +637,7 @@ Begin
   // Well, now it will be done.
   sec^.validcount := validcount;
 
-  lightnum := (sec^.rlightlevel Shr LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
+  lightnum := SarLongint(sec^.rlightlevel, LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT); // [crispy] A11Y
 
   If (lightnum < 0) Then
     spritelights := scalelight[0]
@@ -710,22 +710,12 @@ Begin
 
   For dc_x := vis^.x1 To vis^.x2 Do Begin
 
-    texturecolumn := frac Shr FRACBITS;
-    //#ifdef RANGECHECK
-    //	if (texturecolumn < 0 || texturecolumn >= SHORT(patch^.width))
-    //	{
-    //	    // [crispy] make non-fatal
-    //	    if (!error)
-    //	    {
-    //	    fprintf (stderr, "R_DrawSpriteRange: bad texturecolumn\n");
-    //	    error = true;
-    //	    }
-    //	    continue;
-    //	}
-    //#endif
+    texturecolumn := SarLongint(frac, FRACBITS);
+    frac := frac + vis^.xiscale;
+    // [crispy] RANGECHECK, make non-fatal
+    If (texturecolumn < 0) Or (texturecolumn >= patch^.width) Then continue;
     column := pointer(patch) + patch^.columnofs[texturecolumn];
     R_DrawMaskedColumn(column);
-    frac := frac + vis^.xiscale;
   End;
 
   colfunc := basecolfunc;
@@ -762,7 +752,7 @@ Begin
     If (drawsegs[ds].x1 > spr^.x2)
       Or (drawsegs[ds].x2 < spr^.x1)
       Or ((drawsegs[ds].silhouette = 0)
-      And (drawsegs[ds].maskedtexturecol <> Nil))
+      And (drawsegs[ds].maskedtexturecol = Nil))
       Then Begin
       // does not cover sprite
       continue;
@@ -849,24 +839,30 @@ Begin
   R_DrawVisSprite(spr, spr^.x1, spr^.x2);
 End;
 
-(* Sortiert the VisSprites nach .scale *)
+(*
+ * Sortiert the VisSprites nach .scale
+ * [crispy] maintain a stable sort for deliberately overlaid sprites
+ * -> Bei gleichem .scale entscheidet die ursprüngliche Reihenfolge (steht in .next)
+ *)
 
 Procedure R_SortVisSprites;
   Procedure Quick(li, re: integer);
   Var
     l, r: Integer;
     p: fixed_t;
+    pn: Pvissprite_t;
     h: vissprite_t;
   Begin
     If Li < Re Then Begin
       // Achtung, das Pivotelement darf nur einam vor den While schleifen ausgelesen werden, danach nicht mehr !!
       p := vissprites[Trunc((li + re) / 2)].scale; // Auslesen des Pivo Elementes
+      pn := vissprites[Trunc((li + re) / 2)].next;
       l := Li;
       r := re;
       While l < r Do Begin
-        While vissprites[l].scale < p Do
+        While (vissprites[l].scale < p) Or ((vissprites[l].scale = p) And (vissprites[l].next < pn)) Do
           inc(l);
-        While vissprites[r].scale > p Do
+        While (vissprites[r].scale > p) Or ((vissprites[r].scale = p) And (vissprites[r].next > pn)) Do
           dec(r);
         If L <= R Then Begin
           h := vissprites[l];
@@ -880,7 +876,12 @@ Procedure R_SortVisSprites;
       quick(l, re);
     End;
   End;
+Var
+  i: integer;
 Begin
+  For i := 0 To vissprite_p - 1 Do Begin
+    vissprites[i].next := @vissprites[i];
+  End;
   quick(0, vissprite_p - 1);
 End;
 
@@ -1032,7 +1033,7 @@ Begin
 
   //    // [crispy] fix sprite offsets for mirrored sprites
   If flip Then Begin
-    tx := tx - 2 * tx - spriteoffset[lump] + spritewidth[lump];
+    tx := tx - (2 * tx - spriteoffset[lump] + spritewidth[lump]);
   End
   Else Begin
     tx := tx - spriteoffset[lump];
@@ -1103,7 +1104,7 @@ Begin
     vis^.colormap[0] := spritelights[MAXLIGHTSCALE - 1];
     vis^.colormap[1] := colormaps;
   End;
-  vis^.brightmap := R_BrightmapForState(psp.state - @states[0]); // WTF: da fehlt wahrscheinlich noch ein div sizeof(states[0])
+  vis^.brightmap := R_BrightmapForState((psp.state - @states[0]) Div sizeof(states[0]));
 
   // [crispy] translucent gun flash sprites
   If (psprnum = ps_flash) Then Begin

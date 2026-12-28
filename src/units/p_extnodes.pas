@@ -34,7 +34,7 @@ Uses
   , z_zone
   ;
 
-Function memcmp(Const data: Array Of Byte; Str: String): Boolean;
+Function memcmp(data: PByte; Str: String): Boolean;
 Var
   i: Integer;
 Begin
@@ -53,7 +53,7 @@ End;
 Function P_CheckMapFormat(lumpnum: INT): mapformat_t;
 Var
   _format: mapformat_t;
-  nodes: Array Of Byte;
+  nodes: PByte;
   b: int;
 Begin
   _format := MFMT_DOOMBSP;
@@ -66,9 +66,9 @@ Begin
     write(stderr, 'Doom (');
   b := lumpnum + ML_NODES;
   nodes := W_CacheLumpNum(b, PU_CACHE);
-  If (Not (b < length(lumpinfo)) And (
-    (assigned(nodes))) And (
-    W_LumpLength(b) > 0)) Then
+  If Not ((b < length(lumpinfo)) And
+    assigned(nodes) And
+    (W_LumpLength(b) > 0)) Then
     write(stderr, 'no nodes')
   Else Begin
     If (memcmp(nodes, 'xNd4'#0#0#0#0))

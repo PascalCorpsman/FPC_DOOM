@@ -381,7 +381,7 @@ Begin
 
   If ((crispy.crosshair And Not CROSSHAIR_INTERCEPT) = CROSSHAIR_PROJECTED) Then Begin
     // [crispy] don't aim at Spectres
-    If (linetarget <> Nil) And ((linetarget^.flags And MF_SHADOW) <> 0) And (critical^.freeaim <> FREEAIM_DIRECT) Then
+    If (linetarget <> Nil) And ((linetarget^.flags And MF_SHADOW) = 0) And (critical^.freeaim <> FREEAIM_DIRECT) Then
       P_LineAttack(t1, angle, distance, aimslope, INT_MIN)
     Else
       // [crispy] double the auto aim distance
@@ -592,7 +592,7 @@ Begin
 
     // When fist is quit we need to wake up all the others when a unit on the map is hit
     // But only Alert if thing is still alive
-    If Crispy.fistisquit And (th^.health > 0) Then Begin
+    If critical^.fistisquit And (th^.health > 0) Then Begin
       P_NoiseAlert(shootthing, shootthing);
     End;
   End;

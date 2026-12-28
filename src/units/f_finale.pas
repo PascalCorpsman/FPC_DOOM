@@ -597,7 +597,7 @@ Begin
       break;
     c := ord(UpperCase(chr(c))[1]) - ord(HU_FONTSTART);
     If (c < 0) Or (c >= HU_FONTSIZE) Then Begin
-      width := width + 4;
+      cx := cx + 4;
       continue;
     End;
     w := hu_font[c]^.width;
@@ -631,10 +631,9 @@ Begin
 
   patch := W_CacheLumpNum(lump + firstspritelump, PU_CACHE);
   If (flip) Then
-    //    V_DrawPatchFlipped((ORIGWIDTH - patch^.width) Div 2, 170, patch)
-    V_DrawPatchFlipped(ORIGWIDTH Div 2 - patch^.width, 170, patch)
+    V_DrawPatchFlipped(ORIGWIDTH Div 2, 170, patch)
   Else
-    V_DrawPatch(ORIGWIDTH Div 2 - patch^.width, 170, patch);
+    V_DrawPatch(ORIGWIDTH Div 2, 170, patch);
 End;
 
 Procedure F_TextWrite();
@@ -829,6 +828,7 @@ Var
 Begin
   If (gameepisode = 3) Then Begin
     F_BunnyScroll();
+    exit;
   End
   Else Begin
     Case (gameepisode) Of

@@ -58,7 +58,7 @@ Begin
         res := T_MovePlane(ceiling^.sector,
           ceiling^.speed,
           ceiling^.topheight,
-          false, 1, ceiling^.direction);
+          0, 1, ceiling^.direction);
 
         If ((leveltime And 7) = 0) Then Begin
 
@@ -94,7 +94,7 @@ Begin
         res := T_MovePlane(ceiling^.sector,
           ceiling^.speed,
           ceiling^.bottomheight,
-          ceiling^.crush, 1, ceiling^.direction);
+          ord(ceiling^.crush), 1, ceiling^.direction);
 
         If ((leveltime And 7) = 0) Then Begin
           Case (ceiling^._type) Of
@@ -275,7 +275,8 @@ Begin
       And (activeceilings[i]^.tag = line^.tag)
       And (activeceilings[i]^.direction <> 0) Then Begin
       activeceilings[i]^.olddirection := activeceilings[i]^.direction;
-      activeceilings[i]^.thinker._function.acv := Nil;
+      // C sets the thinker function to NULL here. In this port Nil means "remove the thinker",
+      // but T_MoveCeiling does nothing while direction = 0, so the thinker simply stays active.
       activeceilings[i]^.direction := 0; // in-stasis
       rtn := 1;
     End;

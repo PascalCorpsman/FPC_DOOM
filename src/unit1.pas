@@ -86,6 +86,8 @@ Type
     { private declarations }
     fCTRLBuffer: TKeyBuffer;
     fShiftBuffer: TKeyBuffer;
+    fKeyIsDown: Array[0..255] Of Boolean; // Alle Tasten, für die ein ev_keydown aber noch kein ev_keyup gesendet wurde
+    Procedure ApplicationDeactivate(Sender: TObject);
     Procedure ClearKeyBuffer(Var Buf: TKeyBuffer);
     Procedure CheckKeyDown(Var Key: Word; Var buf: TKeyBuffer; BothKey, Index0Key, Index1Key: Word);
     Procedure CheckKeyUp(Var Key: Word; Var buf: TKeyBuffer; BothKey, Index0Key, Index1Key: Word);
@@ -282,6 +284,8 @@ Var
 Begin
   ClearKeyBuffer(fCTRLBuffer);
   ClearKeyBuffer(fShiftBuffer);
+  FillChar(fKeyIsDown, sizeof(fKeyIsDown), 0);
+  Application.AddOnDeactivateHandler(@ApplicationDeactivate);
   ClientWidth := Scale96ToScreen(ORIGWIDTH * 2);
   ClientHeight := Scale96ToScreen(ORIGHEIGHT * 2);
   Constraints.MinWidth := ORIGWIDTH;
@@ -308,7 +312,7 @@ Begin
   OpenGLControl1.Align := alClient;
 
   // -----  i_main.c
-  myargc := ParamCount;
+  myargc := ParamCount + 1; // argc counts the program name, ParamCount does not
   setlength(myargv, myargc);
   For i := 0 To myargc - 1 Do Begin
     myargv[i] := ParamStr(i);
@@ -358,6 +362,7 @@ End;
 
 Procedure TForm1.FormDestroy(Sender: TObject);
 Begin
+  Application.RemoveOnDeactivateHandler(@ApplicationDeactivate);
 {$IFNDEF LEGACYMODE}
   If OpenGLControl1.MakeCurrent Then Begin
     OpenGL_GraphikEngine_FinalizeShaderSystem;
@@ -379,6 +384,7 @@ Begin
   ev.data1 := Key; // doomkeys.h is made to be equal to lcl
   ev.data2 := Key; // TODO: muss noch richtig gemacht werden ?
   ev.data3 := Key; // TODO: muss noch richtig gemacht werden ?
+  If Key <= high(fKeyIsDown) Then fKeyIsDown[Key] := true;
   D_PostEvent(ev);
 End;
 
@@ -394,7 +400,30 @@ Begin
   If key = 235 Then key := VK_RMENU; // Auf Linux scheint the Rechte ALT Taste nen komplett anderen wert zu haben ..
   // Siehe i_input.c I_HandleKeyboardEvent
   ev.data1 := Key; // doomkeys.h is made to be equal to lcl
+  If Key <= high(fKeyIsDown) Then fKeyIsDown[Key] := false;
   D_PostEvent(ev);
+End;
+
+(*
+ * Verliert die Anwendung den Fokus (z.B. Alt + Tab), kommt das KeyUp der gedrückten Tasten
+ * nie an und der Spieler läuft / schießt weiter. SDL sendet die KeyUp's in dem Fall selbst, die LCL nicht.
+ *)
+
+Procedure TForm1.ApplicationDeactivate(Sender: TObject);
+Var
+  i: Integer;
+  ev: event_t;
+Begin
+  For i := 0 To high(fKeyIsDown) Do Begin
+    If fKeyIsDown[i] Then Begin
+      fKeyIsDown[i] := false;
+      ev := GetTypedEmptyEvent(ev_keyup);
+      ev.data1 := i;
+      D_PostEvent(ev);
+    End;
+  End;
+  ClearKeyBuffer(fCTRLBuffer);
+  ClearKeyBuffer(fShiftBuffer);
 End;
 
 Procedure TForm1.Timer1Timer(Sender: TObject);

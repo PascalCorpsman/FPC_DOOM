@@ -261,13 +261,16 @@ Begin
   If (gamevariant = freedoom) Then Begin
     If (gamemission = doom) Then Begin
       result := 'freedoom1.wad';
+      exit;
     End
     Else If (gamemission = doom2) Then Begin
       result := 'freedoom2.wad';
+      exit;
     End
   End
   Else If (gamevariant = freedm) And (gamemission = doom2) Then Begin
     result := 'freedm.wad';
+    exit;
   End;
 
   For i := 0 To high(iwads) Do Begin

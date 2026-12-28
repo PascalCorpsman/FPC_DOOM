@@ -85,7 +85,7 @@ Begin
         res := T_MovePlane(door^.sector,
           door^.speed,
           door^.sector^.floorheight,
-          false, 1, door^.direction);
+          0, 1, door^.direction);
         If (res = pastdest) Then Begin
           Case (door^._type) Of
             vld_blazeRaise,
@@ -135,7 +135,7 @@ Begin
         res := T_MovePlane(door^.sector,
           door^.speed,
           door^.topheight,
-          false, 1, door^.direction);
+          0, 1, door^.direction);
 
         If (res = pastdest) Then Begin
           Case (door^._type) Of

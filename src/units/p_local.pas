@@ -268,7 +268,7 @@ Implementation
 
 Function PLAYER_SLOPE(a: pplayer_t): fixed_t;
 Begin
-  result := SarLongint(a^.lookdir Div MLOOKUNIT, FRACBITS) Div 173;
+  result := ((a^.lookdir Div MLOOKUNIT) * FRACUNIT) Div 173;
 End;
 
 End.

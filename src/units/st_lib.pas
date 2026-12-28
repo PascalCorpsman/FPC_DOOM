@@ -321,9 +321,7 @@ Begin
         I_Error('updateMultIcon: y - ST_Y < 0');
 
       If (screenblocks < CRISPY_HUD) Or ((automapactive) And (crispy.automapoverlay = 0)) Then Begin
-        //V_CopyRect(x + WIDESCREENDELTA, y - ST_Y, st_backing_screen, w, h, x + WIDESCREENDELTA, y);
-        // WTF: Hack für w_faces (Achtung 3 mal)
-        V_CopyRect(x - 10 * WIDESCREENDELTA, y - ST_Y, st_backing_screen, w + 4 * WIDESCREENDELTA, h, x - 10 * WIDESCREENDELTA, y);
+        V_CopyRect(x + WIDESCREENDELTA, y - ST_Y, st_backing_screen, w, h, x + WIDESCREENDELTA, y);
       End;
     End;
     V_DrawPatch(mi^.x, mi^.y, mi^.p[mi^.inum^]);

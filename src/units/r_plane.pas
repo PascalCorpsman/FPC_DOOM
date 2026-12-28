@@ -211,14 +211,10 @@ Begin
     intrh := stop;
   End;
 
+  // x has to be > intrh, if all columns are free
   x := intrl;
-  If intrl < intrh Then Begin
-    Repeat
-      If (visplanes[pl].top[x] <> unsigned_int($FFFFFFFF)) Then Begin // [crispy] hires / 32-bit integer math
-        break;
-      End;
-      inc(x);
-    Until x = intrh;
+  While (x <= intrh) And (visplanes[pl].top[x] = unsigned_int($FFFFFFFF)) Do Begin // [crispy] hires / 32-bit integer math
+    inc(x);
   End;
 
   // [crispy] fix HOM if ceilingplane and floorplane are the same
@@ -433,10 +429,10 @@ Begin
       End;
 
       For x := visplanes[pl].minx To visplanes[pl].maxx Do Begin
-        dc_yl := int(visplanes[pl].top[x]);
-        dc_yh := int(visplanes[pl].bottom[x]);
-
-        If (dc_yl <= dc_yh) Then Begin // [crispy] 32-bit integer math
+        // Unused columns have top = $FFFFFFFF, so this needs to be an unsigned compare
+        If (visplanes[pl].top[x] <= visplanes[pl].bottom[x]) Then Begin // [crispy] 32-bit integer math
+          dc_yl := int(visplanes[pl].top[x]);
+          dc_yh := int(visplanes[pl].bottom[x]);
           angle := angle_t(angle_t((angle_t(an + xtoviewangle[x])) Xor flip) Shr ANGLETOSKYSHIFT);
           dc_x := x;
           dc_source := R_GetColumnMod2(texture, angle);
@@ -465,7 +461,7 @@ Begin
     ds_brightmap := R_BrightmapForFlatNum(lumpnum - firstflat);
 
     planeheight := abs(visplanes[pl].height - viewz);
-    light := (visplanes[pl].lightlevel Shr LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT);
+    light := SarLongint(visplanes[pl].lightlevel, LIGHTSEGSHIFT) + (extralight * LIGHTBRIGHT);
 
     If (light >= LIGHTLEVELS) Then
       light := LIGHTLEVELS - 1;

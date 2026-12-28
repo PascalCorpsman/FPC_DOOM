@@ -219,12 +219,13 @@ Begin
       continue;
     End;
 
-    c := c + 1;
+    // C: If (c++ = 2) -> compare first, then increment
     If (c = 2) Or (actor^.lastlook = stop) Then Begin
       // done looking
       result := false;
       exit;
     End;
+    c := c + 1;
 
     player := @players[actor^.lastlook];
 
@@ -253,7 +254,6 @@ Begin
           player^.mo^.y - actor^.y);
         // if real close, react anyway
         If (dist > MELEERANGE) Then Begin
-          actor^.lastlook := (actor^.lastlook + 1) And 3;
           continue; // behind back
         End;
       End;
@@ -261,7 +261,7 @@ Begin
     actor^.target := player^.mo;
     result := true;
     exit;
-  Until actor^.lastlook = 0;
+  Until false; // C: for (;;)
 
   result := false;
 End;
@@ -942,7 +942,7 @@ Begin
 
           // [crispy] resurrected pools of gore ("ghost monsters") are translucent
           If (corpsehit^.height = 0) And (corpsehit^.radius = 0) Then Begin
-            corpsehit^.flags := corpsehit^.flags Or MF_TRANSLUCENT;
+            corpsehit^.flags := int(corpsehit^.flags Or MF_TRANSLUCENT);
             writeln(stderr, format('A_VileChase: Resurrected ghost monster (%d) at (%d/%d)!',
               [corpsehit^._type, SarLongint(corpsehit^.x, FRACBITS), SarLongint(corpsehit^.y, FRACBITS)]));
           End;
@@ -1283,9 +1283,9 @@ Begin
       4: result := ((gamemap = 6) And (motype = MT_CYBORG))
         Or ((gamemap = 8) And (motype = MT_SPIDER));
       // [crispy] no trigger for auto-loaded Sigil E5
-      5: result := (gamemap = 8) And (critical^.havesigil <> '');
+      5: result := (gamemap = 8) And (critical^.havesigil = '');
       // [crispy] no trigger for auto-loaded Sigil II E6
-      6: result := (gamemap = 8) And (critical^.havesigil2 <> '');
+      6: result := (gamemap = 8) And (critical^.havesigil2 = '');
     Else
       result := gamemap = 8;
     End;
@@ -1850,7 +1850,7 @@ Var
   _type: mobjtype_t;
 Begin
   mo^.reactiontime := mo^.reactiontime - 1;
-  If (mo^.reactiontime > 0) Then exit; // still flying
+  If (mo^.reactiontime <> 0) Then exit; // still flying
 
   targ := P_SubstNullMobj(mo^.target);
 

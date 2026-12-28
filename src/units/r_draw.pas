@@ -197,14 +197,6 @@ Var
 Begin
   heightmask := dc_texheight - 1;
 
-  (*
-   * Dieser "Bug" kommt durch die Visplanes rein (r_plane.pas) im Original ist er nicht
-   * zum Glück richtet es aber keinen Schaden an, da es reicht all die colums zu ignorieren.
-   *)
-  If dc_yl < 0 Then Begin
-    exit; // WTF: Das sollte nicht nötig sein, rendern darf man den Slice aber definitiv nicht..
-  End;
-
   count := dc_yh - dc_yl;
 
   // Zero length, column does not exceed a pixel.
@@ -264,7 +256,8 @@ Begin
       // Re-map color indices from wall texture column
       //  using a lighting/special effects LUT.
       // [crispy] brightmaps
-      source := dc_source[(frac Shr FRACBITS) And heightmask];
+      // frac can be slightly negative for sprites -> arithmetic shift, otherwise this reads 64k behind the column
+      source := dc_source[SarLongint(frac, FRACBITS) And heightmask];
       dest^ := dc_colormap[dc_brightmap[source]][source];
       inc(dest, SCREENWIDTH);
       frac := frac + fracstep;
@@ -420,7 +413,7 @@ Begin
     // Thus the "green" ramp of the player 0 sprite
     //  is mapped to gray, red, black/indigo.
     // [crispy] brightmaps
-    source := dc_source[frac Shr FRACBITS];
+    source := dc_source[SarLongint(frac, FRACBITS)];
     dest^ := dc_colormap[dc_brightmap[source]][dc_translation[source]];
     inc(dest, SCREENWIDTH);
     frac := frac + fracstep;

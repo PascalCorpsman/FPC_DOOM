@@ -65,6 +65,8 @@ Procedure V_DrawPatchSetPixel(x, y: int; col: Byte);
 Var
   d, i, j, index: integer;
 Begin
+  // [crispy] clip patches which are partly outside of the screen
+  If (x < 0) Or (x >= ORIGWIDTH) Or (y < 0) Or (y >= ORIGHEIGHT) Then exit;
   y := y Shl Crispy.hires;
   x := x Shl Crispy.hires;
   d := (1 Shl Crispy.hires) - 1;
@@ -99,7 +101,7 @@ Var
   sc: byte;
 Begin
   y := y - patch^.topoffset;
-  x := x + patch^.leftoffset;
+  x := x - patch^.leftoffset;
 {$IFDEF DebugBMPOut_in_V_DrawPatch}
   b := TBitmap.Create;
   b.Width := patch^.width;
@@ -376,7 +378,7 @@ Var
   sc: byte;
 Begin
   y := y - patch^.topoffset;
-  x := x + patch^.leftoffset;
+  x := x - patch^.leftoffset;
 {$IFDEF DebugBMPOut_in_V_DrawPatch}
   b := TBitmap.Create;
   b.Width := patch^.width;
@@ -425,15 +427,18 @@ Begin
 End;
 
 Procedure V_DrawPatchFullScreen(Const patch: ppatch_t; flipped: boolean);
+Var
+  x: int;
 Begin
+  x := (ORIGWIDTH - patch^.width) Div 2; // center patches which are wider than the screen
   patch^.leftoffset := 0;
   patch^.topoffset := 0;
 
   If (flipped) Then Begin
-    V_DrawPatchFlipped(0, 0, patch);
+    V_DrawPatchFlipped(x, 0, patch);
   End
   Else Begin
-    V_DrawPatch(0, 0, patch);
+    V_DrawPatch(x, 0, patch);
   End;
 End;
 

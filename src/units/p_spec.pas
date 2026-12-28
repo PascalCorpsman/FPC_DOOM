@@ -126,8 +126,8 @@ Type
   //
   // [crispy] add PACKEDATTR for reading SWITCHES lumps from memory
   switchlist_t = Packed Record
-    name1: String[9];
-    name2: String[9];
+    name1: Array[0..8] Of char;
+    name2: Array[0..8] Of char;
     episode: short;
   End;
 
@@ -195,8 +195,8 @@ Type
 
   animdef_t = Packed Record
     istexture: signed_char; // if false, it is a flat
-    endname: String[9];
-    startname: String[9];
+    endname: Array[0..8] Of char;
+    startname: Array[0..8] Of char;
     speed: int;
   End;
   Panimdef_t = ^animdef_t;
@@ -235,7 +235,7 @@ Type
   floormove_t = Record
     thinker: thinker_t;
     _type: floor_e;
-    crush: boolean;
+    crush: int; // 0 = false, 1 = true, others see STAIRS_UNINITIALIZED_CRUSH_FIELD_VALUE
     sector: Psector_t;
     direction: int;
     newspecial: int;
@@ -782,7 +782,7 @@ Begin
 
   // ANIMATE LINE SPECIALS
   For i := 0 To numlinespecials - 1 Do Begin
-    line := @linespeciallist[i];
+    line := linespeciallist[i];
     Case (line^.special) Of
       48: Begin
           // EFFECT FIRSTCOL SCROLL +
@@ -1404,7 +1404,7 @@ End;
 
 Function getSector(currentSector: int; line: int; side: int): Psector_t;
 Begin
-  result := @sides[sectors[currentSector].lines[line].sidenum[side]].sector;
+  result := sides[sectors[currentSector].lines[line].sidenum[side]].sector;
 End;
 
 //
