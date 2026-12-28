@@ -916,6 +916,7 @@ Begin
       P_TouchSpecialThing(thing, tmthing);
     End;
     result := Not solid;
+    exit;
   End;
 
   If (critical^.overunder <> 0) Then Begin
