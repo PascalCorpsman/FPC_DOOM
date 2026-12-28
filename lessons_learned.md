@@ -66,6 +66,25 @@ If (x <> 0) Then Begin
 End;
 ```
 
+### Compound assignments (-=, *=, ...)
+
+In C the entire right-hand side of a compound assignment is evaluated first. When porting to FPC do not forget the braces!
+
+```cpp
+// C / CPP
+a -= b - c;
+a *= b + c;
+```
+Translates to this:
+
+```pascal
+// Pascal
+// a := a - b - c; // This is wrong !!!
+a := a - (b - c);
+// a := a * b + c; // This is wrong !!!
+a := a * (b + c);
+```
+
 ### >> is not Shr for signed datatypes
 In DOOM there are no floating point numbers, instead so called "fixed" comma numbers are used. The dataformat currency is used more or less the same way, but with decimal shifting.
 Here is a example:
@@ -142,6 +161,26 @@ if (tmthing^.player = Nil) and ((ld^.flags and ML_BLOCKMONSTERS) <> 0) then begi
   result := false; // block monsters only
   exit;
 end;
+```
+
+Also be careful with bitwise `&` vs. logical `&&` and integer negation `!x`:
+
+```cpp
+if (a & b)
+  ..
+if (!x)
+  ..
+```
+
+Translates to this:
+
+```pascal
+// If (a <> 0) And (b <> 0) Then // This is wrong !!! This would be "a && b" in C
+If (a And b) <> 0 Then
+  ..
+// If odd(Not x) Then // This is wrong !!! "Not" on an integer is a bitwise NOT in FPC
+If (x = 0) Then
+  ..
 ```
 
 ### Strings
@@ -222,6 +261,35 @@ Begin
 End;
 ```
 
+### break in switch / case
+
+In C a `switch` statement needs `break` to avoid fall-through to the next `case`. In FPC `Case` does not have fall-through and does not need `break`. If you leave a `break` inside a `Case` that is enclosed in a loop, it will exit the loop instead!
+
+```cpp
+while (running)
+{
+  switch (state)
+  {
+    case 1:
+      do_something();
+      break; // exits the switch, NOT the while loop
+  }
+}
+```
+
+Translates to this:
+
+```pascal
+While (running) Do Begin
+  Case state Of
+    1: Begin
+      do_something();
+      // break; // This is wrong !!! In Pascal this exits the While loop!
+    End;
+  End;
+End;
+```
+
 ## Pointers
 
 ### get a slice of an array
@@ -259,6 +327,7 @@ Var
   ld: ^lines_t;
   index: integer;
 // lets assume lines is correct defined and somewhere in the code ld was set to one of its elements
+// index := ptrint(ld) - ptrint(@lines[0]); // This is wrong !!! Without Div sizeof(...) you get bytes instead of the element index
 index := (ptrint(ld) - ptrint(@lines[0])) Div sizeof(lines[0]);
 ```
 ### accessing to a substruct whithin a struct
