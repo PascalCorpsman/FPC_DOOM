@@ -404,8 +404,8 @@ Const
   //	ST_stuff.C
   //
 
-  //  #define STSTR_MUS		"Music Change"
-  //  #define STSTR_NOMUS		"IMPOSSIBLE SELECTION"
+  STSTR_MUS = 'Music Change';
+  STSTR_NOMUS = 'IMPOSSIBLE SELECTION';
   STSTR_DQDON = 'Degreelessness Mode On';
   STSTR_DQDOFF = 'Degreelessness Mode Off';
 

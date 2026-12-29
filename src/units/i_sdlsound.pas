@@ -126,7 +126,7 @@ Function I_SDL_StartSound(sfxinfo: Psfxinfo_t; channel: int; vol: int;
 Begin
   result := -1;
   If Not sound_initialized Then exit;
-  BassSoundManager.StartSound(sfxinfo);
+  BassSoundManager.StartSound(sfxinfo, vol);
   result := 0;
 End;
 

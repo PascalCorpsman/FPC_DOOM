@@ -124,7 +124,7 @@ Var
   //extern int key_menu_help;
   //extern int key_menu_save;
   //extern int key_menu_load;
-  //extern int key_menu_volume;
+  key_menu_volume: int;
   //extern int key_menu_detail;
   //extern int key_menu_qsave;
   //extern int key_menu_endgame;
@@ -303,6 +303,7 @@ Begin
   //    M_BindIntVariable("key_menu_messages",  &key_menu_messages);
   //    M_BindIntVariable("key_menu_qload",     &key_menu_qload);
   //    M_BindIntVariable("key_menu_quit",      &key_menu_quit);
+  key_menu_volume := KEY_F4;
   key_menu_gamma := KEY_F11;
   //
   //    M_BindIntVariable("key_menu_incscreen", &key_menu_incscreen);

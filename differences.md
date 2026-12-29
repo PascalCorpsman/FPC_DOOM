@@ -46,6 +46,7 @@ Playing:
 | PAUSE | toggle Pause the game
 | w | when activated by settings, jump
 | SPACE | use "thing" if directly in front of player
+| F4 | sound and music volume
 | F11 | toggle gamma
 
 Menu:
@@ -67,6 +68,7 @@ Not all but a lot of cheats are available, here is the list:
 - idclip / idspispopd
 - tntweap*
 - idclev**
+- idmus** (00 = restart the current music)
 - idbehold*
 
 

@@ -181,6 +181,7 @@ Var
   EpiDef: menu_t; // Wird im Initialiserungsteil definiert
   SaveDef: menu_t; // Wird im Initialiserungsteil definiert
   LoadDef: menu_t; // Wird im Initialiserungsteil definiert
+  SoundDef: menu_t; // Wird im Initialiserungsteil definiert
 
   epi: int = 0;
   //  CrispnessMenus: Array Of menu_t; // Wird im Initialiserungsteil definiert
@@ -503,6 +504,77 @@ Begin
   //	I_WaitVBL(105);
   //    }
   I_Quit();
+End;
+
+//
+//      Menu Functions
+//
+
+Procedure M_DrawThermo(x, y, thermWidth, thermDot: int);
+Var
+  xx, i: int;
+Begin
+  If (thermDot = 0) Then Begin
+    dp_translation := cr[CR_DARK];
+  End;
+
+  xx := x;
+  V_DrawPatchDirect(xx, y, W_CacheLumpName('M_THERML', PU_CACHE));
+  xx := xx + 8;
+  For i := 0 To thermWidth - 1 Do Begin
+    V_DrawPatchDirect(xx, y, W_CacheLumpName('M_THERMM', PU_CACHE));
+    xx := xx + 8;
+  End;
+  V_DrawPatchDirect(xx, y, W_CacheLumpName('M_THERMR', PU_CACHE));
+
+  M_WriteText(xx + 8, y + 3, format('%3d', [thermDot]));
+
+  // [crispy] do not crash anymore if value exceeds thermometer range
+  If (thermDot >= thermWidth) Then Begin
+    thermDot := thermWidth - 1;
+    dp_translation := cr[CR_DARK];
+  End;
+
+  V_DrawPatchDirect((x + 8) + thermDot * 8, y, W_CacheLumpName('M_THERMO', PU_CACHE));
+
+  dp_translation := Nil;
+End;
+
+//
+// Change Sfx & Music volumes
+//
+
+Const
+  sfx_vol = 0;
+  music_vol = 2;
+
+Procedure M_DrawSound();
+Begin
+  V_DrawPatchDirect(60, 38, W_CacheLumpName('M_SVOL', PU_CACHE));
+
+  M_DrawThermo(SoundDef.x, SoundDef.y + LINEHEIGHT * (sfx_vol + 1), 16, sfxVolume);
+
+  M_DrawThermo(SoundDef.x, SoundDef.y + LINEHEIGHT * (music_vol + 1), 16, musicVolume);
+End;
+
+Procedure M_SfxVol(choice: int);
+Begin
+  Case choice Of
+    0: If (sfxVolume > 0) Then dec(sfxVolume);
+    1: If (sfxVolume < 15) Then inc(sfxVolume);
+  End;
+
+  S_SetSfxVolume(sfxVolume * 8);
+End;
+
+Procedure M_MusicVol(choice: int);
+Begin
+  Case choice Of
+    0: If (musicVolume > 0) Then dec(musicVolume);
+    1: If (musicVolume < 15) Then inc(musicVolume);
+  End;
+
+  S_SetMusicVolume(musicVolume * 8);
 End;
 
 Procedure M_Options(choice: int);
@@ -1122,14 +1194,6 @@ Begin
     //	    M_LoadGame(0);
     //	    return true;
     //        }
-    //        else if (key == key_menu_volume)   // Sound Volume
-    //        {
-    //	    M_StartControlPanel ();
-    //	    currentMenu = &SoundDef;
-    //	    itemOn = currentMenu->lastOn; // [crispy] remember cursor position
-    //	    S_StartSoundOptional(NULL, sfx_mnuopn, sfx_swtchn); // [NS] Optional menu sounds.
-    //	    return true;
-    //	}
     //        else if (key == key_menu_detail)   // Detail toggle
     //        {
     //	    M_ChangeDetail(0);
@@ -1167,7 +1231,15 @@ Begin
     //	    return true;
     //        }
     //        else
-    If (key = key_menu_gamma) Then Begin // gamma toggle
+    If (key = key_menu_volume) Then Begin // Sound Volume
+      M_StartControlPanel();
+      currentMenu := @SoundDef;
+      itemOn := currentMenu^.lastOn; // [crispy] remember cursor position
+      S_StartSoundOptional(Nil, sfx_mnuopn, sfx_swtchn); // [NS] Optional menu sounds.
+      result := true;
+      exit;
+    End
+    Else If (key = key_menu_gamma) Then Begin // gamma toggle
 
       crispy.gamma := (crispy.gamma + 1) Mod 5;
       //	    if (crispy->gamma > 4+13) // [crispy] intermediate gamma levels
@@ -1263,56 +1335,49 @@ Begin
   End
   Else If (key = key_menu_left) Then Begin
     // Slide slider left
-
-  //	if (currentMenu->menuitems[itemOn].routine &&
-  //	    currentMenu->menuitems[itemOn].status)
-  //	{
-  //            if (currentMenu->menuitems[itemOn].status == 2)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(0);
-  //            }
-  //            // [crispy] LR non-slider
-  //            else if (currentMenu->menuitems[itemOn].status == 3 && !mousextobutton)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnuact, sfx_pistol); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(0);
-  //            }
-  //            // [crispy] Numeric entry
-  //            else if (currentMenu->menuitems[itemOn].status == 4 && !mousextobutton)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(0);
-  //            }
-  //        }
-  //	return true;
+    If assigned(currentMenu^.menuitems[itemOn].routine) Then Begin
+      Case currentMenu^.menuitems[itemOn].status Of
+        2: Begin
+            S_StartSoundOptional(Nil, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(0);
+          End;
+        // [crispy] LR non-slider
+        3: Begin
+            S_StartSoundOptional(Nil, sfx_mnuact, sfx_pistol); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(0);
+          End;
+        // [crispy] Numeric entry
+        4: Begin
+            S_StartSoundOptional(Nil, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(0);
+          End;
+      End;
+    End;
+    result := true;
+    exit;
   End
   Else If (key = key_menu_right) Then Begin
     // Slide slider right
-
-  //	if (currentMenu->menuitems[itemOn].routine &&
-  //	    currentMenu->menuitems[itemOn].status)
-  //	{
-  //            if (currentMenu->menuitems[itemOn].status == 2)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(1);
-  //            }
-  //            // [crispy] LR non-slider
-  //            else if (currentMenu->menuitems[itemOn].status == 3 && !mousextobutton)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnuact, sfx_pistol); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(1);
-  //            }
-  //            // [crispy] Numeric entry
-  //            else if (currentMenu->menuitems[itemOn].status == 4 && !mousextobutton)
-  //            {
-  //                S_StartSoundOptional(NULL, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
-  //                currentMenu->menuitems[itemOn].routine(1);
-  //            }
-  //        }
-  //	return true;
-
+    If assigned(currentMenu^.menuitems[itemOn].routine) Then Begin
+      Case currentMenu^.menuitems[itemOn].status Of
+        2: Begin
+            S_StartSoundOptional(Nil, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(1);
+          End;
+        // [crispy] LR non-slider
+        3: Begin
+            S_StartSoundOptional(Nil, sfx_mnuact, sfx_pistol); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(1);
+          End;
+        // [crispy] Numeric entry
+        4: Begin
+            S_StartSoundOptional(Nil, sfx_mnusli, sfx_stnmov); // [NS] Optional menu sounds.
+            currentMenu^.menuitems[itemOn].routine(1);
+          End;
+      End;
+    End;
+    result := true;
+    exit;
   End
   Else If (key = key_menu_forward) Then Begin
     // Activate menu item
@@ -1906,6 +1971,14 @@ Const
     (status: 1; Name: ''; routine: @M_SaveSelect; alphaKey: '8') // [crispy] up to 8 savegames
     );
 
+  SoundMenu: Array Of menuitem_t =
+  (
+    (status: 2; Name: 'M_SFXVOL'; routine: @M_SfxVol; alphaKey: 's'),
+    (status: - 1; Name: ''; routine: Nil; alphaKey: #0),
+    (status: 2; Name: 'M_MUSVOL'; routine: @M_MusicVol; alphaKey: 'm'),
+    (status: - 1; Name: ''; routine: Nil; alphaKey: #0)
+    );
+
 Initialization
 
   With MainDef Do Begin
@@ -1951,6 +2024,15 @@ Initialization
     routine := @M_DrawLoad;
     x := 80;
     y := 54;
+    lastOn := 0;
+  End;
+  With SoundDef Do Begin
+    numitems := length(SoundMenu);
+    prevMenu := @MainDef; // TODO: @OptionsDef, as soon as the options menu is ported
+    menuitems := SoundMenu;
+    routine := @M_DrawSound;
+    x := 80;
+    y := 64;
     lastOn := 0;
   End;
 

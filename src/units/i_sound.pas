@@ -27,31 +27,32 @@ Function I_StartSound(sfxinfo: Psfxinfo_t; channel: int; vol: int; sep: int; pit
 
 
 Procedure I_InitMusic();
-//Procedure I_ShutdownMusic();
-//Procedure I_SetMusicVolume(int volume);
-//Procedure I_PauseSong();
-//Procedure I_ResumeSong();
-//Function I_RegisterSong(data: Pointer, len: int): Pointer;
-//Procedure I_UnRegisterSong(handle: pointer);
-//Procedure I_PlaySong(handle: Pointer; looping: boolean);
-//Procedure I_StopSong();
-//Function I_MusicIsPlaying(): boolean;
-
-//Function IsMid(Const mem: Array Of byte; len: int): boolean;
-//Function IsMus(Const mem: Array Of byte; len: int): boolean;
+Procedure I_ShutdownMusic();
+Procedure I_SetMusicVolume(volume: int);
+Procedure I_PauseSong();
+Procedure I_ResumeSong();
+Function I_RegisterSong(data: Pointer; len: int): Pointer;
+Procedure I_UnRegisterSong(handle: Pointer);
+Procedure I_PlaySong(handle: Pointer; looping: boolean);
+Procedure I_StopSong();
+Function I_MusicIsPlaying(): boolean;
 
 Implementation
 
 Uses
-  i_sdlsound
+  i_sdlsound, i_oplmusic, opl_bass
+  , m_argv
   ;
+
+Const
+  snd_samplerate = 44100;
 
 // Find and initialize a sound_module_t appropriate for the setting
 // in snd_sfxdevice.
 
-Procedure InitSfxModule(mission: GameMission_t);
+Function InitSfxModule(mission: GameMission_t): boolean;
 Begin
-  I_SDL_InitSound(mission); // TODO: das hier ist alles noch hacky ..
+  result := I_SDL_InitSound(mission); // TODO: das hier ist alles noch hacky ..
   //    int i;
   //
   //    sound_module = NULL;
@@ -76,9 +77,22 @@ Begin
   //    }
 End;
 
-Procedure I_InitSound(mission: GameMission_t);
+// Initialize music according to snd_musicdevice.
+// There is only one: The music is played by an emulated Sound Blaster (OPL3)
+
+Procedure InitMusicModule();
 Begin
-  nop();
+  If (Not I_OPL_InitMusic(snd_samplerate)) Then exit;
+  If (Not OPL_BASS_Init(snd_samplerate)) Then Begin
+    writeln(stderr, 'I_InitSound: Unable to create the music stream.');
+    I_OPL_ShutdownMusic();
+  End;
+End;
+
+Procedure I_InitSound(mission: GameMission_t);
+Var
+  sound_available: boolean;
+Begin
   //   boolean nosound, nosfx, nomusic, nomusicpacks;
   //
   //    //!
@@ -103,7 +117,7 @@ Begin
   //    // Disable music.
   //    //
   //
-  //    nomusic = M_CheckParm("-nomusic") > 0;
+  //    nomusic = M_CheckParm("-nomusic") > 0; --> see below
   //
   //    //!
   //    //
@@ -132,14 +146,18 @@ Begin
   //
   //        if (!nosfx)
   //        {
-  InitSfxModule(mission);
+  sound_available := InitSfxModule(mission);
   //        }
   //
-  //        if (!nomusic)
-  //        {
-  //            InitMusicModule();
-  //            active_music_module = music_module;
-  //        }
+
+  //!
+  // @vanilla
+  //
+  // Disable music.
+  //
+  If (sound_available) And (Not M_ParmExists('-nomusic')) Then Begin
+    InitMusicModule();
+  End;
   //
   //        // We may also have substitute MIDIs we can load.
   //        if (!nomusicpacks && music_module != NULL)
@@ -196,23 +214,19 @@ End;
 
 Procedure CheckVolumeSeparation(Var vol, sep: int);
 Begin
-  //    if (*sep < 0)
-  //    {
-  //        *sep = 0;
-  //    }
-  //    else if (*sep > 254)
-  //    {
-  //        *sep = 254;
-  //    }
-  //
-  //    if (*vol < 0)
-  //    {
-  //        *vol = 0;
-  //    }
-  //    else if (*vol > 127)
-  //    {
-  //        *vol = 127;
-  //    }
+  If (sep < 0) Then Begin
+    sep := 0;
+  End
+  Else If (sep > 254) Then Begin
+    sep := 254;
+  End;
+
+  If (vol < 0) Then Begin
+    vol := 0;
+  End
+  Else If (vol > 127) Then Begin
+    vol := 127;
+  End;
 End;
 
 Function I_StartSound(sfxinfo: Psfxinfo_t; channel: int; vol: int; sep: int;
@@ -231,8 +245,60 @@ End;
 
 Procedure I_InitMusic();
 Begin
-
+  // Nothing to do, see I_InitSound
 End;
+
+Procedure I_ShutdownMusic();
+Begin
+  // First the output (this waits until the sound thread is done), then the data
+  OPL_BASS_Shutdown();
+  I_OPL_ShutdownMusic();
+End;
+
+Procedure I_SetMusicVolume(volume: int);
+Begin
+  I_OPL_SetMusicVolume(volume);
+End;
+
+Procedure I_PauseSong();
+Begin
+  I_OPL_PauseSong();
+End;
+
+Procedure I_ResumeSong();
+Begin
+  I_OPL_ResumeSong();
+End;
+
+Function I_RegisterSong(data: Pointer; len: int): Pointer;
+Begin
+  result := I_OPL_RegisterSong(data, len);
+End;
+
+Procedure I_UnRegisterSong(handle: Pointer);
+Begin
+  I_OPL_UnRegisterSong(handle);
+End;
+
+Procedure I_PlaySong(handle: Pointer; looping: boolean);
+Begin
+  I_OPL_PlaySong(handle, looping);
+End;
+
+Procedure I_StopSong();
+Begin
+  I_OPL_StopSong();
+End;
+
+Function I_MusicIsPlaying(): boolean;
+Begin
+  result := I_OPL_MusicIsPlaying();
+End;
+
+Finalization
+
+  // If the window is closed, nobody calls S_Shutdown
+  I_ShutdownMusic();
 
 End.
 

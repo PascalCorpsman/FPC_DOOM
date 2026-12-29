@@ -20,7 +20,7 @@ Const
 
   CRISPY_HUD = 12;
 
-  //cheatseq_t cheat_mus = CHEAT("idmus", 2);
+  cheat_mus: cheatseq_t = (sequence: 'idmus'; parameter_chars: 2);
   cheat_god: cheatseq_t = (sequence: 'iddqd'; parameter_chars: 0);
   cheat_ammo: cheatseq_t = (sequence: 'idkfa'; parameter_chars: 0);
   cheat_ammonokey: cheatseq_t = (sequence: 'idfa'; parameter_chars: 0);
@@ -31,6 +31,7 @@ Const
   cheat_clev: cheatseq_t = (sequence: 'idclev'; parameter_chars: 2);
 
   // [crispy] pseudo cheats to eat up the first digit typed after a cheat expecting two parameters
+  cheat_mus1: cheatseq_t = (sequence: 'idmus'; parameter_chars: 1);
   cheat_clev1: cheatseq_t = (sequence: 'idclev'; parameter_chars: 1);
 
   cheat_powerup: Array[0..7] Of cheatseq_t =
@@ -1407,6 +1408,7 @@ Var
   w: int;
   epsd: int;
   map: int;
+  musnum: int;
 Begin
   result := false;
   // Filter automap on/off.
@@ -1518,79 +1520,57 @@ Begin
 
         plyr^.message := STSTR_KFAADDED;
       End
-        //      // 'mus' cheat for changing music
-        //      else if (cht_CheckCheat(&cheat_mus, ev->data2))
-        //      {
-        //
-        //	char	buf[3];
-        //	int		musnum;
-        //
-        //	plyr->message = DEH_String(STSTR_MUS);
-        //	cht_GetParam(&cheat_mus, buf);
-        //
-        //        // Note: The original v1.9 had a bug that tried to play back
-        //        // the Doom II music regardless of gamemode.  This was fixed
-        //        // in the Ultimate Doom executable so that it would work for
-        //        // the Doom 1 music as well.
-        //
-        //	// [crispy] restart current music if IDMUS00 is entered
-        //	if (buf[0] == '0' && buf[1] == '0')
-        //	{
-        //	  S_ChangeMusic(0, 2);
-        //	  // [crispy] eat key press, i.e. don't change weapon upon music change
-        //	  return true;
-        //	}
-        //	else
-        //	// [JN] Fixed: using a proper IDMUS selection for shareware
-        //	// and registered game versions.
-        //	if (gamemode == commercial /* || gameversion < exe_ultimate */ )
-        //	{
-        //	  musnum = mus_runnin + (buf[0]-'0')*10 + buf[1]-'0' - 1;
-        //
-        //	  /*
-        //	  if (((buf[0]-'0')*10 + buf[1]-'0') > 35
-        //       && gameversion >= exe_doom_1_8)
-        //	  */
-        //	  // [crispy] prevent crash with IDMUS00
-        //	  if (musnum < mus_runnin || musnum >= NUMMUSIC)
-        //	    plyr->message = DEH_String(STSTR_NOMUS);
-        //	  else
-        //	  {
-        //	    S_ChangeMusic(musnum, 1);
-        //	    // [crispy] eat key press, i.e. don't change weapon upon music change
-        //	    return true;
-        //	  }
-        //	}
-        //	else
-        //	{
-        //	  musnum = mus_e1m1 + (buf[0]-'1')*9 + (buf[1]-'1');
-        //
-        //	  /*
-        //	  if (((buf[0]-'1')*9 + buf[1]-'1') > 31)
-        //	  */
-        //	  // [crispy] prevent crash with IDMUS0x or IDMUSx0
-        //	  if (musnum < mus_e1m1 || musnum >= mus_runnin ||
-        //	      // [crispy] support dedicated music tracks for the 4th episode
-        //	      S_music[musnum].lumpnum == -1)
-        //	    plyr->message = DEH_String(STSTR_NOMUS);
-        //	  else
-        //	  {
-        //	    S_ChangeMusic(musnum, 1);
-        //	    // [crispy] eat key press, i.e. don't change weapon upon music change
-        //	    return true;
-        //	  }
-        //	}
-        //      }
-        //      // [crispy] eat up the first digit typed after a cheat expecting two parameters
-        //      else if (cht_CheckCheat(&cheat_mus1, ev->data2))
-        //      {
-        //	char buf[2];
-        //
-        //	cht_GetParam(&cheat_mus1, buf);
-        //
-        //	return isdigit(buf[0]);
-        //      }
-        //      // [crispy] allow both idspispopd and idclip cheats in all gamemissions
+        // 'mus' cheat for changing music
+      Else If (cht_CheckCheat(cheat_mus, chr(ev^.data2)) <> 0) Then Begin
+        plyr^.message := STSTR_MUS;
+        cht_GetParam(cheat_mus, buf);
+
+        // Note: The original v1.9 had a bug that tried to play back
+        // the Doom II music regardless of gamemode.  This was fixed
+        // in the Ultimate Doom executable so that it would work for
+        // the Doom 1 music as well.
+
+        // [crispy] restart current music if IDMUS00 is entered
+        If (buf = '00') Then Begin
+          S_RestartMusic();
+          // [crispy] eat key press, i.e. don't change weapon upon music change
+          result := true;
+          exit;
+        End
+        Else Begin
+          // [JN] Fixed: using a proper IDMUS selection for shareware
+          // and registered game versions.
+          If (gamemode = commercial) Then Begin
+            musnum := int(mus_runnin) + (ord(buf[1]) - ord('0')) * 10 + ord(buf[2]) - ord('0') - 1;
+            // [crispy] prevent crash with IDMUS00
+            If (musnum < int(mus_runnin)) Or (musnum >= int(NUMMUSIC)) Then musnum := -1;
+          End
+          Else Begin
+            musnum := int(mus_e1m1) + (ord(buf[1]) - ord('1')) * 9 + (ord(buf[2]) - ord('1'));
+            // [crispy] prevent crash with IDMUS0x or IDMUSx0
+            If (musnum < int(mus_e1m1)) Or (musnum >= int(mus_runnin)) Then musnum := -1;
+          End;
+          // In C only the 4th episode is checked, a missing song of another episode ends the game
+          If (musnum <> -1) And (W_CheckNumForName('d_' + S_music[musicenum_t(musnum)].name) = -1) Then musnum := -1;
+
+          If (musnum = -1) Then Begin
+            plyr^.message := STSTR_NOMUS;
+          End
+          Else Begin
+            S_ChangeMusic(musicenum_t(musnum), true);
+            // [crispy] eat key press, i.e. don't change weapon upon music change
+            result := true;
+            exit;
+          End;
+        End;
+      End
+        // [crispy] eat up the first digit typed after a cheat expecting two parameters
+      Else If (cht_CheckCheat(cheat_mus1, chr(ev^.data2)) <> 0) Then Begin
+        cht_GetParam(cheat_mus1, buf);
+        result := isdigit(buf[1]);
+        exit;
+      End
+        // [crispy] allow both idspispopd and idclip cheats in all gamemissions
       Else If (cht_CheckCheatSP(cheat_noclip, chr(ev^.data2)) <> 0)
         Or (cht_CheckCheatSP(cheat_commercial_noclip, chr(ev^.data2)) <> 0)
         Then Begin
