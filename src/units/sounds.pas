@@ -52,6 +52,22 @@ Type
   End;
 
   //
+  // MusicInfo struct.
+  //
+  Pmusicinfo_t = ^musicinfo_t;
+
+  musicinfo_t = Record
+    // up to 6-character name
+    name: String;
+
+    // lump number of music
+    lumpnum: int;
+
+    // music handle once registered
+    handle: Pointer;
+  End;
+
+  //
   // Identifiers for all music in game.
   //
 
@@ -317,8 +333,29 @@ Type
 
 Var
   s_sfx: Array Of sfxinfo_t = Nil; // Wird über initialization erzeugt
+  S_music: Array[musicenum_t] Of musicinfo_t; // Wird über initialization erzeugt
 
 Implementation
+
+Const
+  // Information about all the music, same order as musicenum_t
+  MusicNames: Array[musicenum_t] Of String = (
+    '', 'e1m1', 'e1m2', 'e1m3', 'e1m4', 'e1m5', 'e1m6', 'e1m7', 'e1m8',
+    'e1m9', 'e2m1', 'e2m2', 'e2m3', 'e2m4', 'e2m5', 'e2m6', 'e2m7', 'e2m8',
+    'e2m9', 'e3m1', 'e3m2', 'e3m3', 'e3m4', 'e3m5', 'e3m6', 'e3m7', 'e3m8',
+    'e3m9', 'e4m1', 'e4m2', 'e4m3', 'e4m4', 'e4m5', 'e4m6', 'e4m7', 'e4m8',
+    'e4m9', 'e5m1', 'e5m2', 'e5m3', 'e5m4', 'e5m5', 'e5m6', 'e5m7', 'e5m8',
+    'e5m9', 'e6m1', 'e6m2', 'e6m3', 'e6m4', 'e6m5', 'e6m6', 'e6m7', 'e6m8',
+    'e6m9', 'sigint', 'sg2int', 'inter', 'intro', 'bunny', 'victor', 'introa', 'runnin',
+    'stalks', 'countd', 'betwee', 'doom', 'the_da', 'shawn', 'ddtblu', 'in_cit', 'dead',
+    'stlks2', 'theda2', 'doom2', 'ddtbl2', 'runni2', 'dead2', 'stlks3', 'romero', 'shawn2',
+    'messag', 'count2', 'ddtbl3', 'ampie', 'theda3', 'adrian', 'messg2', 'romer2', 'tense',
+    'shawn3', 'openin', 'evil', 'ultima', 'read_m', 'dm2ttl', 'dm2int', 'nrftl1', 'nrftl2',
+    'nrftl3', 'nrftl4', 'nrftl5', 'nrftl6', 'nrftl7', 'nrftl8', 'nrftl9', '', 'musinfo'
+    );
+
+Var
+  mus: musicenum_t;
 
 Procedure Sound(name: String; Priority: int);
 Begin
@@ -491,5 +528,11 @@ Initialization
 
   // s_sfx is a dynamic array, every SetLength above may have moved it -> set the link when the table is complete
   s_sfx[integer(sfx_chgun)].link := @s_sfx[integer(sfx_pistol)];
+
+  For mus In musicenum_t Do Begin
+    S_music[mus].name := MusicNames[mus];
+    S_music[mus].lumpnum := 0;
+    S_music[mus].handle := Nil;
+  End;
 End.
 

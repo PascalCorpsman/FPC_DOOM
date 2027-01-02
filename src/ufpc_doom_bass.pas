@@ -30,7 +30,7 @@ Type
   public
     Constructor Create(); virtual;
     Destructor Destroy(); override;
-    Procedure StartSound(sfxinfo: Psfxinfo_t);
+    Procedure StartSound(sfxinfo: Psfxinfo_t; vol: Integer);
   End;
 
 Var
@@ -126,7 +126,7 @@ Begin
   End;
 End;
 
-Procedure TBassSoundManager.StartSound(sfxinfo: Psfxinfo_t);
+Procedure TBassSoundManager.StartSound(sfxinfo: Psfxinfo_t; vol: Integer);
 Var
   Index: Integer;
 Begin
@@ -137,6 +137,9 @@ Begin
     BASS_ChannelStop(fSoundBuffer[Index].PreviewStream);
   End;
   fSoundBuffer[Index].DMXSoundBufIndex := 0;
+  // vol is 0 .. 127. In C a centered sound gets half of the volume on each side
+  // (see I_SDL_UpdateSoundParams), the music is mixed to fit to this.
+  BASS_ChannelSetAttribute(fSoundBuffer[Index].PreviewStream, BASS_ATTRIB_VOL, vol / 127 * 0.5);
   If Not BASS_ChannelPlay(fSoundBuffer[Index].PreviewStream, true) Then Begin
     I_Error('Unable to start sfx stream.');
   End;

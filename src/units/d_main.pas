@@ -1954,7 +1954,7 @@ Begin
   P_Init();
 
   // Writeln('S_Init: Setting up sound.');
-  // S_Init(sfxVolume * 8, musicVolume * 8);
+  S_Init(sfxVolume * 8, musicVolume * 8);
 
   writeln('D_CheckNetGame: Checking network game status.');
   D_CheckNetGame();
